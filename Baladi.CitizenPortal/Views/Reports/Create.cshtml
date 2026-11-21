@@ -1,0 +1,45 @@
+@model Baladi.CitizenPortal.ViewModels.CreateReportViewModel
+@using Baladi.CitizenPortal.ViewModels
+@{
+    ViewData["Title"] = "Submit Report";
+}
+
+<h1>Submit Report</h1>
+<p>Tell your municipality about a problem in your area.</p>
+
+<div class="row">
+    <div class="col-lg-8">
+        <form id="report-form" asp-controller="Reports" asp-action="Create" method="post">
+            <input asp-for="SubmissionToken" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <div class="mb-3">
+                <label asp-for="Category" class="form-label"></label>
+                <select asp-for="Category" class="form-select" required>
+                    <option value="">Select a category</option>
+                    @foreach (var category in CreateReportViewModel.Categories)
+                    {
+                        <option value="@category">@category</option>
+                    }
+                </select>
+                <span asp-validation-for="Category" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="5" maxlength="2000" required></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Location" class="form-label"></label>
+                <input asp-for="Location" class="form-control" maxlength="500" required />
+                <span asp-validation-for="Location" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit Report</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">My Reports</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/report-create.js" asp-append-version="true"></script>
+}

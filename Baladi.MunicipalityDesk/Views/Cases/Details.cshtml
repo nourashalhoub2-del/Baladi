@@ -1,0 +1,26 @@
+@model MunicipalCase
+@using Baladi.SharedContracts.Enums
+@{
+    ViewData["Title"] = "Case Details";
+}
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (TempData["WarningMessage"] is string warningMessage)
+{
+    <div class="alert alert-warning" role="alert">@warningMessage</div>
+}
+<h1>Case Details</h1>
+<partial name="_CaseInformation" model="Model" />
+@if (Model.Status is not (ReportStatus.Closed or ReportStatus.Rejected))
+{
+    <a asp-action="UpdateStatus" asp-route-id="@Model.ReportId" class="btn btn-primary">Update Status</a>
+}
+else
+{
+    <p class="text-muted">This case has a terminal status. No further changes are allowed.</p>
+}
+<a asp-action="Index" class="btn btn-outline-secondary">Back to Cases</a>
+

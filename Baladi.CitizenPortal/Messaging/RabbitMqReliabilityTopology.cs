@@ -1,0 +1,47 @@
+using RabbitMQ.Client;
+
+namespace Baladi.CitizenPortal.Messaging;
+
+public static class RabbitMqReliabilityTopology
+{
+    public static string RetryExchange(string eventsExchange) => eventsExchange + ".retry";
+    public static string DeadLetterExchange(string eventsExchange) => eventsExchange + ".deadletter";
+    private static string Stem(string queue) => queue.EndsWith(".queue", StringComparison.Ordinal) ? queue[..^6] : queue;
+    public static string RetryQueue(string queue) => Stem(queue) + ".retry.queue";
+    public static string DeadLetterQueue(string queue) => Stem(queue) + ".dlq";
+
+    public static async Task DeclareAsync(IChannel channel, RabbitMqOptions options, CancellationToken cancellationToken)
+    {
+        await channel.ExchangeDeclareAsync(RetryExchange(options.ExchangeName), ExchangeType.Direct,
+            durable: true, autoDelete: false, cancellationToken: cancellationToken);
+        await channel.ExchangeDeclareAsync(DeadLetterExchange(options.ExchangeName), ExchangeType.Direct,
+            durable: true, autoDelete: false, cancellationToken: cancellationToken);
+        foreach (var (queue, key) in new[]
+        {
+            (options.MunicipalityQueue, options.ReportCreatedRoutingKey),
+            (options.CitizenQueue, options.CaseStatusChangedRoutingKey)
+        })
+        {
+            // Only NEW retry queues get arguments. Existing work queues remain completely unchanged.
+            // Quorum at-least-once dead-lettering confirms the TTL transfer back to the work queue.
+            var retryArguments = new Dictionary<string, object?>
+            {
+                ["x-queue-type"] = "quorum",
+                ["x-message-ttl"] = ConsumerFailurePolicy.RetryDelayMilliseconds,
+                ["x-dead-letter-exchange"] = options.ExchangeName,
+                ["x-dead-letter-routing-key"] = key,
+                ["x-dead-letter-strategy"] = "at-least-once",
+                ["x-overflow"] = "reject-publish"
+            };
+            await channel.QueueDeclareAsync(RetryQueue(queue), durable: true, exclusive: false,
+                autoDelete: false, arguments: retryArguments, cancellationToken: cancellationToken);
+            await channel.QueueBindAsync(RetryQueue(queue), RetryExchange(options.ExchangeName), key,
+                cancellationToken: cancellationToken);
+            await channel.QueueDeclareAsync(DeadLetterQueue(queue), durable: true, exclusive: false,
+                autoDelete: false, arguments: new Dictionary<string, object?> { ["x-queue-type"] = "quorum" },
+                cancellationToken: cancellationToken);
+            await channel.QueueBindAsync(DeadLetterQueue(queue), DeadLetterExchange(options.ExchangeName), key,
+                cancellationToken: cancellationToken);
+        }
+    }
+}
