@@ -1,0 +1,69 @@
+using Baladi.CitizenPortal.Data;
+using Baladi.CitizenPortal.Models;
+using Baladi.SharedContracts.Messages;
+using Microsoft.EntityFrameworkCore;
+
+namespace Baladi.CitizenPortal.Repositories;
+
+public class ReportRepository : IReportRepository
+{
+    private readonly CitizenDbContext _context;
+
+    public ReportRepository(CitizenDbContext context)
+    {
+        _context = context;
+    }
+
+    public Task<List<Report>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.Reports
+            .AsNoTracking()
+            .OrderByDescending(entity => entity.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<Report?> GetByReportIdAsync(Guid reportId, CancellationToken cancellationToken = default)
+    {
+        return _context.Reports
+            .AsNoTracking()
+            .SingleOrDefaultAsync(entity => entity.ReportId == reportId, cancellationToken);
+    }
+
+    public async Task AddAsync(Report entity, CancellationToken cancellationToken = default)
+    {
+        await _context.Reports.AddAsync(entity, cancellationToken);
+    }
+
+    public async Task<bool> TryApplyStatusAsync(CaseStatusChanged message, long expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        // Compare-and-swap prevents a reader holding an old snapshot from overwriting a newer event.
+        var affected = await _context.Reports
+            .Where(item => item.ReportId == message.ReportId && item.CaseNumber == message.CaseNumber
+                && item.Version == expectedVersion && item.Version < message.Version)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Status, message.Status)
+                .SetProperty(item => item.Version, message.Version)
+                .SetProperty(item => item.UpdatedAtUtc, (DateTimeOffset?)message.UpdatedAtUtc), cancellationToken);
+        return affected == 1;
+    }
+
+    public async Task UpdateAsync(Report entity, CancellationToken cancellationToken = default)
+    {
+        var existing = await _context.Reports.FindAsync(
+            new object[] { entity.ReportId }, cancellationToken);
+
+        if (existing is null)
+        {
+            throw new KeyNotFoundException($"Report '{entity.ReportId}' was not found.");
+        }
+
+        _context.Entry(existing).CurrentValues.SetValues(entity);
+    }
+
+    // Add and Update stage changes. Only this method writes them to the database.
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.SaveChangesAsync(cancellationToken);
+    }
+}

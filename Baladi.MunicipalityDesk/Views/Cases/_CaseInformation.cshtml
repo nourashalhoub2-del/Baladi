@@ -1,0 +1,24 @@
+@model MunicipalCase
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h4">@Model.CaseNumber</h2>
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Report ID</dt>
+            <dd class="col-sm-9 text-break">@Model.ReportId</dd>
+            <dt class="col-sm-3">Category</dt>
+            <dd class="col-sm-9">@Model.Category</dd>
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9 text-break" style="white-space: pre-wrap">@Model.Description</dd>
+            <dt class="col-sm-3">Location</dt>
+            <dd class="col-sm-9 text-break">@Model.Location</dd>
+            <dt class="col-sm-3">Current status</dt>
+            <dd class="col-sm-9"><partial name="_StatusBadge" model="Model.Status" /></dd>
+            <dt class="col-sm-3">Version (development)</dt>
+            <dd class="col-sm-9">@Model.Version</dd>
+            <dt class="col-sm-3">Report created (UTC)</dt>
+            <dd class="col-sm-9">@Model.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")</dd>
+            <dt class="col-sm-3">Updated (UTC)</dt>
+            <dd class="col-sm-9">@(Model.UpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "Not updated yet")</dd>
+        </dl>
+    </div>
+</div>

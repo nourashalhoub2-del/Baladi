@@ -1,0 +1,48 @@
+{
+  "Checks": [
+    "Existing work queue arguments preserved: municipality.cases.queue",
+    "Existing work queue arguments preserved: citizen.updates.queue",
+    "Synthetic malformed ReportCreated routed",
+    "Malformed ReportCreated retained in municipality.cases.dlq",
+    "municipality.cases.dlq has no automatic consumer",
+    "Original malformed payload and identifiers preserved in municipality.cases.dlq",
+    "Permanent failure bypassed retries for ReportCreated",
+    "Synthetic malformed CaseStatusChanged routed",
+    "Malformed CaseStatusChanged retained in citizen.updates.dlq",
+    "citizen.updates.dlq has no automatic consumer",
+    "Original malformed payload and identifiers preserved in citizen.updates.dlq",
+    "Permanent failure bypassed retries for CaseStatusChanged",
+    "CitizenPortal remains operational after malformed message",
+    "MunicipalityDesk remains operational after malformed message",
+    "Valid new report after invalid messages completed all 28 round-trip checks",
+    "Work queue drained after valid messages: municipality.cases.queue",
+    "Work queue drained after valid messages: citizen.updates.queue",
+    "Consumer log excludes malformed payload: citizen.log",
+    "Consumer log excludes malformed payload: municipality.log",
+    "All web-app instances started by this script stopped; ports released"
+  ],
+  "RetainedSyntheticFailures": [
+    {
+      "Dlq": "municipality.cases.dlq",
+      "MessageId": "10540d09-e02c-4f09-aef6-6ef101006017",
+      "ReportId": "844ba599-f0e9-409c-911b-188472a0311d",
+      "RetryCount": 0
+    },
+    {
+      "Dlq": "citizen.updates.dlq",
+      "MessageId": "e943826a-f85a-4a8d-aa83-4865fcd8e69e",
+      "ReportId": "fa45edd4-6c7b-4cf1-a18f-bb938e1c8696",
+      "RetryCount": 0
+    }
+  ],
+  "RoundTripReportId": "e6cbf210-6e60-4010-9e63-98fda66ba878",
+  "RoundTripCaseNumber": "BAL-2026-4C8C9C8D",
+  "RoundTripStatus": 5,
+  "RoundTripVersion": 5,
+  "ExistingRecordsUnchanged": true,
+  "StartedProcessesStopped": true,
+  "PortsReleased": [
+    5128,
+    5292
+  ]
+}
