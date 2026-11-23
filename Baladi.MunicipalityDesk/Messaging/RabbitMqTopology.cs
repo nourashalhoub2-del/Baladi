@@ -63,6 +63,16 @@ public sealed class RabbitMqTopology : IAsyncDisposable
                 routingKey: _options.ReportCreatedRoutingKey,
                 cancellationToken: cancellationToken);
             await _channel.QueueBindAsync(
+                queue: _options.MunicipalityQueue,
+                exchange: _options.ExchangeName,
+                routingKey: _options.ReportDetailsChangedRoutingKey,
+                cancellationToken: cancellationToken);
+            await _channel.QueueBindAsync(
+                queue: _options.MunicipalityQueue,
+                exchange: _options.ExchangeName,
+                routingKey: _options.ReportCancelledRoutingKey,
+                cancellationToken: cancellationToken);
+            await _channel.QueueBindAsync(
                 queue: _options.CitizenQueue,
                 exchange: _options.ExchangeName,
                 routingKey: _options.CaseStatusChangedRoutingKey,

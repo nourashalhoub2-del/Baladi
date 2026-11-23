@@ -35,4 +35,10 @@ public class RabbitMqOptions
 
     [Required]
     public string CaseStatusChangedRoutingKey { get; set; } = string.Empty;
+
+    [Required]
+    public string ReportDetailsChangedRoutingKey { get; set; } = string.Empty;
+
+    [Required]
+    public string ReportCancelledRoutingKey { get; set; } = string.Empty;
 }

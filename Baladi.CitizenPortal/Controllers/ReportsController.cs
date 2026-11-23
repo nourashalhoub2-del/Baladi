@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Baladi.CitizenPortal.Services;
+using Baladi.SharedContracts.Enums;
 using Baladi.CitizenPortal.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -108,7 +109,114 @@ public class ReportsController : Controller
             return NotFound();
         }
 
+        ViewBag.CanEdit = ReportCitizenRules.CanEdit(report.Status);
+        ViewBag.CanCancel = ReportCitizenRules.CanCancel(report.Status);
         return View(report);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
+    {
+        var citizenUserId = RequireCitizenUserId();
+        if (citizenUserId is null)
+        {
+            return Challenge();
+        }
+
+        var report = await _reportService.GetByReportIdForCitizenAsync(id, citizenUserId, cancellationToken);
+        if (report is null)
+        {
+            return NotFound();
+        }
+
+        if (!ReportCitizenRules.CanEdit(report.Status))
+        {
+            TempData["WarningMessage"] = "This report can no longer be edited.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return View(new EditReportViewModel
+        {
+            ReportId = report.ReportId,
+            ExpectedVersion = report.Version,
+            CaseNumber = report.CaseNumber,
+            Category = report.Category,
+            Description = report.Description,
+            Location = report.Location
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(EditReportViewModel model, CancellationToken cancellationToken)
+    {
+        var citizenUserId = RequireCitizenUserId();
+        if (citizenUserId is null)
+        {
+            return Challenge();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        try
+        {
+            var result = await _reportService.UpdateAsync(citizenUserId, model, cancellationToken);
+            TempData["SuccessMessage"] =
+                $"Report {result.Report.CaseNumber} was updated. Synchronization with the municipality is pending.";
+            return RedirectToAction(nameof(Details), new { id = result.Report.ReportId });
+        }
+        catch (ValidationException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return View(model);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return View(model);
+        }
+        catch (DbUpdateException exception)
+        {
+            _logger.LogError(exception, "Could not update report {ReportId}.", model.ReportId);
+            ModelState.AddModelError(string.Empty, "Your report could not be saved. Please try again.");
+            return View(model);
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(Guid id, long expectedVersion, CancellationToken cancellationToken)
+    {
+        var citizenUserId = RequireCitizenUserId();
+        if (citizenUserId is null)
+        {
+            return Challenge();
+        }
+
+        try
+        {
+            var result = await _reportService.CancelAsync(citizenUserId, id, expectedVersion, cancellationToken);
+            TempData["SuccessMessage"] =
+                $"Report {result.Report.CaseNumber} was canceled. The municipality will be notified automatically.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        catch (ValidationException exception)
+        {
+            TempData["WarningMessage"] = exception.Message;
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            TempData["WarningMessage"] = exception.Message;
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     private string? RequireCitizenUserId()

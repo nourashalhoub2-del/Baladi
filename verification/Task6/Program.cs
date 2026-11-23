@@ -140,7 +140,16 @@ static CaseService MakeCaseService(CaseRepo repo, VerificationDbContext context)
     Options.Create(new Baladi.MunicipalityDesk.Messaging.RabbitMqOptions
     {
         CaseStatusChangedRoutingKey = "case.status.changed"
-    }), NullLogger<CaseService>.Instance);
+    }),
+    new Baladi.MunicipalityDesk.Services.CaseHistoryService(new NoOpCaseHistoryRepository()),
+    NullLogger<CaseService>.Instance);
+sealed class NoOpCaseHistoryRepository : Baladi.MunicipalityDesk.Repositories.ICaseHistoryRepository
+{
+    public Task AddAsync(Baladi.MunicipalityDesk.Models.CaseHistoryEntry entry, CancellationToken ct = default) => Task.CompletedTask;
+    public Task<List<Baladi.MunicipalityDesk.Models.CaseHistoryEntry>> GetForReportAsync(Guid reportId, CancellationToken ct = default)
+        => Task.FromResult(new List<Baladi.MunicipalityDesk.Models.CaseHistoryEntry>());
+    public Task<int> SaveChangesAsync(CancellationToken ct = default) => Task.FromResult(0);
+}
 sealed class CaseRepo : Baladi.MunicipalityDesk.Repositories.ICaseRepository
 {
     public MunicipalCase Row = NewCase();
@@ -155,6 +164,10 @@ sealed class CaseRepo : Baladi.MunicipalityDesk.Repositories.ICaseRepository
         id == Row.ReportId ? new MunicipalCase { ReportId = Row.ReportId, CaseNumber = Row.CaseNumber,
             Category = Row.Category, Description = Row.Description, Location = Row.Location,
             Status = Row.Status, Version = Row.Version, CreatedAtUtc = Row.CreatedAtUtc, UpdatedAtUtc = Row.UpdatedAtUtc } : null);
+    public Task<bool> TryApplyCitizenDetailsAsync(Guid id, long version, string category, string description,
+        string location, long newVersion, DateTimeOffset time, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<bool> TryApplyCitizenCancellationAsync(Guid id, long version, long newVersion, DateTimeOffset time,
+        CancellationToken ct = default) => throw new NotSupportedException();
     public Task<bool> TryUpdateStatusAsync(Guid id, long version, ReportStatus status, DateTimeOffset time, CancellationToken ct = default)
     {
         if (FailSave) throw new InvalidOperationException("Simulated SQL failure");
@@ -188,6 +201,12 @@ sealed class ReportRepo : Baladi.CitizenPortal.Repositories.IReportRepository
     public Task<List<Report>> GetAllForCitizenAsync(string citizenUserId, CancellationToken ct = default)
         => throw new NotSupportedException();
     public Task<Report?> GetByReportIdForCitizenAsync(Guid id, string citizenUserId, CancellationToken ct = default)
+        => throw new NotSupportedException();
+    public Task<bool> TryUpdateDetailsForCitizenAsync(Guid id, string citizenUserId, long version, string category,
+        string description, string location, DateTimeOffset time, CancellationToken ct = default)
+        => throw new NotSupportedException();
+    public Task<bool> TryCancelForCitizenAsync(Guid id, string citizenUserId, long version, DateTimeOffset time,
+        CancellationToken ct = default)
         => throw new NotSupportedException();
     public Task AddAsync(Report item, CancellationToken ct = default) => throw new NotSupportedException();
     public Task UpdateAsync(Report item, CancellationToken ct = default) => throw new NotSupportedException();

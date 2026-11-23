@@ -52,6 +52,8 @@ builder.Services.AddSingleton<RabbitMqTopology>();
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
 builder.Services.AddHostedService<ReportCreatedConsumer>();
+builder.Services.AddHostedService<ReportDetailsChangedConsumer>();
+builder.Services.AddHostedService<ReportCancelledConsumer>();
 
 var connectionString = builder.Configuration.GetConnectionString("MunicipalityConnection")
     ?? throw new InvalidOperationException("Connection string 'MunicipalityConnection' was not found.");
@@ -60,6 +62,10 @@ builder.Services.AddDbContext<MunicipalityDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddScoped<ICaseRepository, CaseRepository>();
 builder.Services.AddScoped<ICaseService, CaseService>();
+builder.Services.AddScoped<ICaseNoteRepository, CaseNoteRepository>();
+builder.Services.AddScoped<ICaseHistoryRepository, CaseHistoryRepository>();
+builder.Services.AddScoped<ICaseNoteService, CaseNoteService>();
+builder.Services.AddScoped<ICaseHistoryService, CaseHistoryService>();
 builder.Services.AddScoped<StaffIdentitySeeder>();
 
 var app = builder.Build();

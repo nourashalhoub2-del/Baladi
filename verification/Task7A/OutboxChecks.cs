@@ -8,6 +8,7 @@ using Baladi.MunicipalityDesk.Data;
 using Baladi.MunicipalityDesk.Services;
 using Baladi.SharedContracts.Enums;
 using Baladi.SharedContracts.Messages;
+using Baladi.MunicipalityDesk.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -48,7 +49,10 @@ internal static class OutboxChecks
         }
         var cases = new CaseState();
         var caseService = new CaseService(new TestCaseRepository(cases), municipality,
-            Options.Create(new Baladi.MunicipalityDesk.Messaging.RabbitMqOptions()), NullLogger<CaseService>.Instance);
+            Options.Create(new Baladi.MunicipalityDesk.Messaging.RabbitMqOptions()),
+            new Baladi.MunicipalityDesk.Services.CaseHistoryService(
+                new Baladi.MunicipalityDesk.Repositories.CaseHistoryRepository(municipality)),
+            NullLogger<CaseService>.Instance);
         var created = new ReportCreated
         {
             MessageId = Guid.NewGuid(), ReportId = Guid.NewGuid(), CaseNumber = "BAL-OUTBOX-CHECK",
@@ -94,7 +98,9 @@ internal static class OutboxChecks
         }
         catch (ValidationException)
         {
-            Check(!municipality.ChangeTracker.HasChanges(), "Invalid transition stages no outbox event");
+            Check(!municipality.ChangeTracker.Entries<OutboxMessage>()
+                .Any(entry => entry.State is EntityState.Added or EntityState.Modified),
+                "Invalid transition stages no outbox event");
         }
         try
         {
@@ -103,7 +109,9 @@ internal static class OutboxChecks
         }
         catch (DbUpdateConcurrencyException)
         {
-            Check(!municipality.ChangeTracker.HasChanges(), "Stale version stages no outbox event");
+            Check(!municipality.ChangeTracker.Entries<OutboxMessage>()
+                .Any(entry => entry.State is EntityState.Added or EntityState.Modified),
+                "Stale version stages no outbox event");
         }
         var payload = JsonSerializer.Serialize(created);
         Check(JsonDocument.Parse(payload).RootElement.GetProperty("MessageId").GetGuid() == created.MessageId,

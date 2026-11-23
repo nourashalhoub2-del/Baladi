@@ -36,11 +36,17 @@ public sealed class TestCaseRepository(CaseState state) : Baladi.MunicipalityDes
     public Task AddAsync(MunicipalCase item, CancellationToken ct = default) { _pending = item; return Task.CompletedTask; }
     public Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
-        lock (state.Gate) { state.Rows.Add(_pending!.ReportId, _pending); return Task.FromResult(1); }
+        lock (state.Gate) { state.Rows.Add(_pending!.ReportId, _pending!); return Task.FromResult(1); }
     }
     public Task<List<MunicipalCase>> GetAllAsync(CancellationToken ct = default) => throw new NotSupportedException();
     public Task UpdateAsync(MunicipalCase item, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<bool> TryUpdateStatusAsync(Guid id, long version, ReportStatus status, DateTimeOffset time, CancellationToken ct = default)
+        => throw new NotSupportedException();
+    public Task<bool> TryApplyCitizenDetailsAsync(Guid id, long version, string category, string description,
+        string location, long newVersion, DateTimeOffset time, CancellationToken ct = default)
+        => throw new NotSupportedException();
+    public Task<bool> TryApplyCitizenCancellationAsync(Guid id, long version, long newVersion, DateTimeOffset time,
+        CancellationToken ct = default)
         => throw new NotSupportedException();
 }
 
@@ -104,4 +110,10 @@ public sealed class TestReportRepository(ReportState state) : Baladi.CitizenPort
     public Task AddAsync(Report item, CancellationToken ct = default) => throw new NotSupportedException();
     public Task UpdateAsync(Report item, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<int> SaveChangesAsync(CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<bool> TryUpdateDetailsForCitizenAsync(Guid id, string citizenUserId, long version, string category,
+        string description, string location, DateTimeOffset time, CancellationToken ct = default)
+        => throw new NotSupportedException();
+    public Task<bool> TryCancelForCitizenAsync(Guid id, string citizenUserId, long version, DateTimeOffset time,
+        CancellationToken ct = default)
+        => throw new NotSupportedException();
 }

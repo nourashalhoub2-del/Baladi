@@ -11,5 +11,6 @@ public enum ReportStatus
     InProgress = 3,
     Resolved = 4,
     Closed = 5,
-    Rejected = 6
+    Rejected = 6,
+    Cancelled = 7
 }

@@ -14,6 +14,10 @@ public class MunicipalityDbContext : IdentityDbContext<StaffUser>
 
     public DbSet<MunicipalCase> Cases => Set<MunicipalCase>();
 
+    public DbSet<CaseNote> CaseNotes => Set<CaseNote>();
+
+    public DbSet<CaseHistoryEntry> CaseHistory => Set<CaseHistoryEntry>();
+
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -48,5 +52,38 @@ public class MunicipalityDbContext : IdentityDbContext<StaffUser>
         entity.Property(item => item.Version).IsRequired().HasDefaultValue(0L);
         entity.Property(item => item.CreatedAtUtc).IsRequired();
         entity.Property(item => item.UpdatedAtUtc).IsRequired(false);
+
+        var note = modelBuilder.Entity<CaseNote>();
+        note.ToTable("CaseNotes");
+        note.HasKey(item => item.NoteId);
+        note.Property(item => item.NoteId).ValueGeneratedNever();
+        note.Property(item => item.Content).IsRequired().HasMaxLength(4000);
+        note.Property(item => item.StaffUserId).IsRequired().HasMaxLength(450);
+        note.Property(item => item.StaffDisplayName).IsRequired().HasMaxLength(200);
+        note.Property(item => item.CreatedAtUtc).IsRequired();
+        note.HasIndex(item => item.ReportId);
+        note.HasOne(item => item.Case)
+            .WithMany()
+            .HasForeignKey(item => item.ReportId)
+            .HasPrincipalKey(item => item.ReportId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var history = modelBuilder.Entity<CaseHistoryEntry>();
+        history.ToTable("CaseHistory");
+        history.HasKey(item => item.HistoryId);
+        history.Property(item => item.HistoryId).ValueGeneratedNever();
+        history.Property(item => item.EventType).IsRequired().HasMaxLength(100);
+        history.Property(item => item.PreviousValue).HasMaxLength(500);
+        history.Property(item => item.NewValue).HasMaxLength(500);
+        history.Property(item => item.ActorUserId).HasMaxLength(450);
+        history.Property(item => item.ActorDisplayName).HasMaxLength(200);
+        history.Property(item => item.Description).HasMaxLength(1000);
+        history.Property(item => item.OccurredAtUtc).IsRequired();
+        history.HasIndex(item => new { item.ReportId, item.OccurredAtUtc });
+        history.HasOne(item => item.Case)
+            .WithMany()
+            .HasForeignKey(item => item.ReportId)
+            .HasPrincipalKey(item => item.ReportId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

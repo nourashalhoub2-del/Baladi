@@ -10,4 +10,8 @@ public interface IReportService
     Task<List<Report>> GetAllForCitizenAsync(string citizenUserId, CancellationToken cancellationToken = default);
     Task<Report?> GetByReportIdForCitizenAsync(Guid reportId, string citizenUserId,
         CancellationToken cancellationToken = default);
+    Task<UpdateReportResult> UpdateAsync(string citizenUserId, EditReportViewModel model,
+        CancellationToken cancellationToken = default);
+    Task<CancelReportResult> CancelAsync(string citizenUserId, Guid reportId, long expectedVersion,
+        CancellationToken cancellationToken = default);
 }

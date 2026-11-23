@@ -6,8 +6,6 @@
 
 <h1>Incoming Cases</h1>
 <p>Citizen reports received by the municipality through RabbitMQ.</p>
-<p class="text-muted">Prototype: authentication is not implemented. All development/test cases are visible.</p>
-
 @if (Model.Count == 0)
 {
     <div class="alert alert-info">No reports have been received yet. New citizen reports will appear here after processing.</div>
@@ -41,7 +39,7 @@ else
                         <td>@municipalCase.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm")</td>
                         <td>
                             <a asp-action="Details" asp-route-id="@municipalCase.ReportId" class="btn btn-sm btn-outline-primary">View Details</a>
-                            @if (municipalCase.Status is not (ReportStatus.Closed or ReportStatus.Rejected))
+                            @if (municipalCase.Status is not (ReportStatus.Closed or ReportStatus.Rejected or ReportStatus.Cancelled))
                             {
                                 <a asp-action="UpdateStatus" asp-route-id="@municipalCase.ReportId" class="btn btn-sm btn-outline-secondary">Update Status</a>
                             }

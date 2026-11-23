@@ -116,7 +116,10 @@ dotnet ef database update AddOutboxMessages --project Baladi.CitizenPortal --sta
 dotnet ef database update AddOutboxMessages --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
 dotnet ef database update AddAspNetCoreIdentity --project Baladi.CitizenPortal --startup-project Baladi.CitizenPortal --context CitizenDbContext
 dotnet ef database update AddAspNetCoreIdentity --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
+dotnet ef database update AddCaseNotesAndHistory --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
 ```
+
+Citizens may edit or cancel their own reports only while status is **Submitted**; changes publish through the transactional outbox (`ReportDetailsChanged`, `ReportCancelled`). Internal case notes and history exist only in **BaladiMunicipalityDB** and are not exposed to CitizenPortal.
 
 For a fresh installation these apply InitialCreate followed by AddOutboxMessages. On an existing database they apply only missing migrations. No startup code automatically applies migrations. This review did not apply migrations or inspect the live migration history.
 
@@ -166,6 +169,8 @@ JSON contracts use MessageId for event identity and ReportId for the business re
 | Message type | Direction | Exchange | Routing key | Receiving queue |
 | --- | --- | --- | --- | --- |
 | ReportCreated | CitizenPortal → MunicipalityDesk | baladi.events (topic) | report.created | municipality.cases.queue |
+| ReportDetailsChanged | CitizenPortal → MunicipalityDesk | baladi.events (topic) | report.details.changed | municipality.cases.queue |
+| ReportCancelled | CitizenPortal → MunicipalityDesk | baladi.events (topic) | report.cancelled | municipality.cases.queue |
 | CaseStatusChanged | MunicipalityDesk → CitizenPortal | baladi.events (topic) | case.status.changed | citizen.updates.queue |
 
 ReportCreated carries CaseNumber, Category, Description, Location and CreatedAtUtc. CaseStatusChanged carries CaseNumber, Status, increasing Version and UpdatedAtUtc. SharedContracts defines both contracts and ReportStatus.

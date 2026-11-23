@@ -47,6 +47,37 @@ public class CaseRepository : ICaseRepository
         return affected == 1;
     }
 
+    public async Task<bool> TryApplyCitizenDetailsAsync(Guid reportId, long expectedVersion, string category,
+        string description, string location, long newVersion, DateTimeOffset updatedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var affected = await _context.Cases
+            .Where(item => item.ReportId == reportId
+                && item.Version == expectedVersion
+                && item.Status == ReportStatus.Submitted)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Category, category)
+                .SetProperty(item => item.Description, description)
+                .SetProperty(item => item.Location, location)
+                .SetProperty(item => item.Version, newVersion)
+                .SetProperty(item => item.UpdatedAtUtc, (DateTimeOffset?)updatedAtUtc), cancellationToken);
+        return affected == 1;
+    }
+
+    public async Task<bool> TryApplyCitizenCancellationAsync(Guid reportId, long expectedVersion, long newVersion,
+        DateTimeOffset updatedAtUtc, CancellationToken cancellationToken = default)
+    {
+        var affected = await _context.Cases
+            .Where(item => item.ReportId == reportId
+                && item.Version == expectedVersion
+                && item.Status == ReportStatus.Submitted)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Status, ReportStatus.Cancelled)
+                .SetProperty(item => item.Version, newVersion)
+                .SetProperty(item => item.UpdatedAtUtc, (DateTimeOffset?)updatedAtUtc), cancellationToken);
+        return affected == 1;
+    }
+
     public async Task UpdateAsync(MunicipalCase entity, CancellationToken cancellationToken = default)
     {
         var existing = await _context.Cases.FindAsync(

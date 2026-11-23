@@ -102,6 +102,10 @@ ms.AddSingleton<M.IMessagePublisher, NoPublisher>();
 ms.AddScoped<Baladi.MunicipalityDesk.Repositories.ICaseRepository, TestCaseRepository>();
 ms.AddDbContext<Baladi.MunicipalityDesk.Data.MunicipalityDbContext>(o =>
     o.UseSqlServer("Server=unused;Database=unused;Integrated Security=true"));
+ms.AddScoped<Baladi.MunicipalityDesk.Repositories.ICaseHistoryRepository,
+    Baladi.MunicipalityDesk.Repositories.CaseHistoryRepository>();
+ms.AddScoped<Baladi.MunicipalityDesk.Services.ICaseHistoryService,
+    Baladi.MunicipalityDesk.Services.CaseHistoryService>();
 ms.AddScoped<ICaseService, CaseService>();
 await using var cp = cs.BuildServiceProvider();
 await using var mp = ms.BuildServiceProvider();

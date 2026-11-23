@@ -1,4 +1,5 @@
 @model IReadOnlyList<Report>
+@using Baladi.CitizenPortal.Services
 @{
     ViewData["Title"] = "My Reports";
 }
@@ -6,11 +7,6 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="mb-0">My Reports</h1>
     <a asp-action="Create" class="btn btn-primary">Submit Report</a>
-</div>
-
-<div class="alert alert-info">
-    Prototype: authentication is not implemented. This page shows all development/test reports,
-    not a private list belonging to you.
 </div>
 
 @if (Model.Count == 0)
@@ -42,8 +38,12 @@ else
                         <td><partial name="_StatusBadge" model="report.Status" /></td>
                         <td>@(report.UpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "Not updated yet")</td>
                         <td>@report.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                        <td>
-                            <a asp-action="Details" asp-route-id="@report.ReportId" class="btn btn-sm btn-outline-primary">View Details</a>
+                        <td class="text-nowrap">
+                            <a asp-action="Details" asp-route-id="@report.ReportId" class="btn btn-sm btn-outline-primary">Details</a>
+                            @if (ReportCitizenRules.CanEdit(report.Status))
+                            {
+                                <a asp-action="Edit" asp-route-id="@report.ReportId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            }
                         </td>
                     </tr>
                 }

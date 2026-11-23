@@ -13,4 +13,8 @@ public interface ICaseService
     Task<bool> CreateFromReportAsync(ReportCreated message, CancellationToken cancellationToken = default);
     Task<List<MunicipalCase>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<MunicipalCase?> GetByReportIdAsync(Guid reportId, CancellationToken cancellationToken = default);
+    Task<string> ApplyReportDetailsChangedAsync(ReportDetailsChanged message,
+        CancellationToken cancellationToken = default);
+    Task<string> ApplyReportCancelledAsync(ReportCancelled message,
+        CancellationToken cancellationToken = default);
 }

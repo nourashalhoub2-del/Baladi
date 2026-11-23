@@ -149,6 +149,148 @@ public class ReportService : IReportService
         return _repository.GetByReportIdForCitizenAsync(reportId, citizenUserId, cancellationToken);
     }
 
+    public async Task<UpdateReportResult> UpdateAsync(string citizenUserId, EditReportViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(citizenUserId))
+        {
+            throw new ValidationException("A signed-in citizen is required.");
+        }
+
+        Validator.ValidateObject(model, new ValidationContext(model), validateAllProperties: true);
+
+        var existing = await _repository.GetByReportIdForCitizenAsync(model.ReportId, citizenUserId, cancellationToken)
+            ?? throw new KeyNotFoundException("Report not found.");
+        if (!ReportCitizenRules.CanEdit(existing.Status))
+        {
+            throw new ValidationException("This report can no longer be edited.");
+        }
+
+        if (existing.Version != model.ExpectedVersion)
+        {
+            throw new DbUpdateConcurrencyException(
+                "This report was updated elsewhere. Reload the page and try again.");
+        }
+
+        var category = model.Category;
+        var description = model.Description.Trim();
+        var location = model.Location.Trim();
+        if (!CaseServiceAllowedCategories.Contains(category))
+        {
+            throw new ValidationException("Please select a category from the available options.");
+        }
+
+        var updatedAtUtc = DateTimeOffset.UtcNow;
+        var newVersion = model.ExpectedVersion + 1;
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await _repository.TryUpdateDetailsForCitizenAsync(
+                model.ReportId, citizenUserId, model.ExpectedVersion, category, description, location,
+                updatedAtUtc, cancellationToken))
+        {
+            throw new DbUpdateConcurrencyException(
+                "This report was updated elsewhere. Reload the page and try again.");
+        }
+
+        var message = new ReportDetailsChanged
+        {
+            MessageId = Guid.NewGuid(),
+            ReportId = existing.ReportId,
+            CaseNumber = existing.CaseNumber,
+            Category = category,
+            Description = description,
+            Location = location,
+            Version = newVersion,
+            UpdatedAtUtc = updatedAtUtc
+        };
+
+        _context.OutboxMessages.Add(new OutboxMessage
+        {
+            MessageId = message.MessageId,
+            MessageType = nameof(ReportDetailsChanged),
+            RoutingKey = _rabbitMqOptions.ReportDetailsChangedRoutingKey,
+            Payload = JsonSerializer.Serialize(message),
+            CreatedAtUtc = updatedAtUtc
+        });
+        await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        existing.Category = category;
+        existing.Description = description;
+        existing.Location = location;
+        existing.Version = newVersion;
+        existing.UpdatedAtUtc = updatedAtUtc;
+        _logger.LogInformation("Report {ReportId} details updated to version {Version}; outbox {MessageId} pending.",
+            existing.ReportId, newVersion, message.MessageId);
+        return new UpdateReportResult { Report = existing, MessageId = message.MessageId };
+    }
+
+    public async Task<CancelReportResult> CancelAsync(string citizenUserId, Guid reportId, long expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(citizenUserId))
+        {
+            throw new ValidationException("A signed-in citizen is required.");
+        }
+
+        var existing = await _repository.GetByReportIdForCitizenAsync(reportId, citizenUserId, cancellationToken)
+            ?? throw new KeyNotFoundException("Report not found.");
+        if (!ReportCitizenRules.CanCancel(existing.Status))
+        {
+            throw new ValidationException("This report can no longer be canceled.");
+        }
+
+        if (existing.Version != expectedVersion)
+        {
+            throw new DbUpdateConcurrencyException(
+                "This report was updated elsewhere. Reload the page and try again.");
+        }
+
+        var updatedAtUtc = DateTimeOffset.UtcNow;
+        var newVersion = expectedVersion + 1;
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await _repository.TryCancelForCitizenAsync(reportId, citizenUserId, expectedVersion, updatedAtUtc,
+                cancellationToken))
+        {
+            throw new DbUpdateConcurrencyException(
+                "This report was updated elsewhere. Reload the page and try again.");
+        }
+
+        var message = new ReportCancelled
+        {
+            MessageId = Guid.NewGuid(),
+            ReportId = existing.ReportId,
+            CaseNumber = existing.CaseNumber,
+            Version = newVersion,
+            UpdatedAtUtc = updatedAtUtc
+        };
+
+        _context.OutboxMessages.Add(new OutboxMessage
+        {
+            MessageId = message.MessageId,
+            MessageType = nameof(ReportCancelled),
+            RoutingKey = _rabbitMqOptions.ReportCancelledRoutingKey,
+            Payload = JsonSerializer.Serialize(message),
+            CreatedAtUtc = updatedAtUtc
+        });
+        await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        existing.Status = ReportStatus.Cancelled;
+        existing.Version = newVersion;
+        existing.UpdatedAtUtc = updatedAtUtc;
+        _logger.LogInformation("Report {ReportId} canceled at version {Version}; outbox {MessageId} pending.",
+            reportId, newVersion, message.MessageId);
+        return new CancelReportResult { Report = existing, MessageId = message.MessageId };
+    }
+
+    private static readonly HashSet<string> CaseServiceAllowedCategories = new(StringComparer.Ordinal)
+    {
+        "Pothole", "Noise Complaint", "Missed Garbage Collection",
+        "Broken Streetlight", "Water Leak", "Other"
+    };
+
     private static bool IsCaseNumberCollision(DbUpdateException exception)
     {
         return exception.InnerException is SqlException sqlException

@@ -1,11 +1,16 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Baladi.MunicipalityDesk.Models;
+using Baladi.MunicipalityDesk.Repositories;
 using Baladi.MunicipalityDesk.Security;
 using Baladi.MunicipalityDesk.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using Baladi.MunicipalityDesk.ViewModels;
-using System.ComponentModel.DataAnnotations;
-using Microsoft.EntityFrameworkCore;
+using Baladi.SharedContracts.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace Baladi.MunicipalityDesk.Controllers;
 
@@ -13,11 +18,22 @@ namespace Baladi.MunicipalityDesk.Controllers;
 public class CasesController : Controller
 {
     private readonly ICaseService _caseService;
+    private readonly ICaseNoteService _noteService;
+    private readonly ICaseHistoryRepository _historyRepository;
+    private readonly UserManager<StaffUser> _userManager;
     private readonly ILogger<CasesController> _logger;
 
-    public CasesController(ICaseService caseService, ILogger<CasesController> logger)
+    public CasesController(
+        ICaseService caseService,
+        ICaseNoteService noteService,
+        ICaseHistoryRepository historyRepository,
+        UserManager<StaffUser> userManager,
+        ILogger<CasesController> logger)
     {
         _caseService = caseService;
+        _noteService = noteService;
+        _historyRepository = historyRepository;
+        _userManager = userManager;
         _logger = logger;
     }
 
@@ -36,7 +52,74 @@ public class CasesController : Controller
             return NotFound();
         }
 
-        return View(municipalCase);
+        var model = new CaseDetailsViewModel
+        {
+            Case = municipalCase,
+            Notes = await _noteService.GetForReportAsync(id, cancellationToken),
+            History = await _historyRepository.GetForReportAsync(id, cancellationToken),
+            NoteForm = new AddCaseNoteViewModel { ReportId = id }
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddNote(Guid id, AddCaseNoteViewModel model, CancellationToken cancellationToken)
+    {
+        model.ReportId = id;
+        var staffUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (staffUserId is null)
+        {
+            return Challenge();
+        }
+
+        var staff = await _userManager.GetUserAsync(User);
+        if (staff is null)
+        {
+            return Challenge();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            var municipalCase = await _caseService.GetByReportIdAsync(id, cancellationToken);
+            if (municipalCase is null)
+            {
+                return NotFound();
+            }
+
+            return View(nameof(Details), new CaseDetailsViewModel
+            {
+                Case = municipalCase,
+                Notes = await _noteService.GetForReportAsync(id, cancellationToken),
+                History = await _historyRepository.GetForReportAsync(id, cancellationToken),
+                NoteForm = model
+            });
+        }
+
+        try
+        {
+            await _noteService.AddAsync(staffUserId, staff.FullName, model, cancellationToken);
+            TempData["SuccessMessage"] = "Internal note added.";
+        }
+        catch (ValidationException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            var municipalCase = await _caseService.GetByReportIdAsync(id, cancellationToken);
+            if (municipalCase is null)
+            {
+                return NotFound();
+            }
+
+            return View(nameof(Details), new CaseDetailsViewModel
+            {
+                Case = municipalCase,
+                Notes = await _noteService.GetForReportAsync(id, cancellationToken),
+                History = await _historyRepository.GetForReportAsync(id, cancellationToken),
+                NoteForm = model
+            });
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpGet]

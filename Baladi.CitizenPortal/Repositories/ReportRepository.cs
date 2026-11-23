@@ -1,5 +1,6 @@
 using Baladi.CitizenPortal.Data;
 using Baladi.CitizenPortal.Models;
+using Baladi.SharedContracts.Enums;
 using Baladi.SharedContracts.Messages;
 using Microsoft.EntityFrameworkCore;
 
@@ -76,5 +77,40 @@ public class ReportRepository : IReportRepository
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         return _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> TryUpdateDetailsForCitizenAsync(Guid reportId, string citizenUserId, long expectedVersion,
+        string category, string description, string location, DateTimeOffset updatedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var newVersion = expectedVersion + 1;
+        var affected = await _context.Reports
+            .Where(item => item.ReportId == reportId
+                && item.CitizenUserId == citizenUserId
+                && item.Version == expectedVersion
+                && item.Status == ReportStatus.Submitted)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Category, category)
+                .SetProperty(item => item.Description, description)
+                .SetProperty(item => item.Location, location)
+                .SetProperty(item => item.Version, newVersion)
+                .SetProperty(item => item.UpdatedAtUtc, (DateTimeOffset?)updatedAtUtc), cancellationToken);
+        return affected == 1;
+    }
+
+    public async Task<bool> TryCancelForCitizenAsync(Guid reportId, string citizenUserId, long expectedVersion,
+        DateTimeOffset updatedAtUtc, CancellationToken cancellationToken = default)
+    {
+        var newVersion = expectedVersion + 1;
+        var affected = await _context.Reports
+            .Where(item => item.ReportId == reportId
+                && item.CitizenUserId == citizenUserId
+                && item.Version == expectedVersion
+                && item.Status == ReportStatus.Submitted)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Status, ReportStatus.Cancelled)
+                .SetProperty(item => item.Version, newVersion)
+                .SetProperty(item => item.UpdatedAtUtc, (DateTimeOffset?)updatedAtUtc), cancellationToken);
+        return affected == 1;
     }
 }

@@ -19,6 +19,8 @@ public static class RabbitMqReliabilityTopology
         foreach (var (queue, key) in new[]
         {
             (options.MunicipalityQueue, options.ReportCreatedRoutingKey),
+            (options.MunicipalityQueue, options.ReportDetailsChangedRoutingKey),
+            (options.MunicipalityQueue, options.ReportCancelledRoutingKey),
             (options.CitizenQueue, options.CaseStatusChangedRoutingKey)
         })
         {
