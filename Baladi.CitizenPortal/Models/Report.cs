@@ -5,6 +5,13 @@ namespace Baladi.CitizenPortal.Models;
 public class Report
 {
     public Guid ReportId { get; set; }
+
+    /// <summary>
+    /// Owner of this report. Legacy rows may be null until backfilled; new reports always set this server-side.
+    /// </summary>
+    public string? CitizenUserId { get; set; }
+
+    public CitizenUser? CitizenUser { get; set; }
     public required string CaseNumber { get; set; }
     public required string Category { get; set; }
     public required string Description { get; set; }

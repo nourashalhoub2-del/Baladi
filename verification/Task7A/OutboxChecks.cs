@@ -84,7 +84,7 @@ internal static class OutboxChecks
             SubmissionToken = protection.CreateProtector("Baladi.ReportSubmission.v1").Protect(created.ReportId.ToString()),
             Category = "Other", Description = "Valid duplicate form description", Location = "Test location"
         };
-        var replay = await reportService.CreateAsync(form);
+        var replay = await reportService.CreateAsync("test-citizen-user", form);
         Check(replay.IsReplay && replay.Report.ReportId == created.ReportId && !citizen.ChangeTracker.HasChanges(),
             "Submission replay stages no report or outbox insert");
         try

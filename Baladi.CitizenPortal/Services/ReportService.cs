@@ -39,8 +39,13 @@ public class ReportService : IReportService
     }
 
     public async Task<CreateReportResult> CreateAsync(
-        CreateReportViewModel model, CancellationToken cancellationToken = default)
+        string citizenUserId, CreateReportViewModel model, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(citizenUserId))
+        {
+            throw new ValidationException("A signed-in citizen is required to submit a report.");
+        }
+
         // Keep validation effective even if the service is called outside MVC later.
         Validator.ValidateObject(model, new ValidationContext(model), validateAllProperties: true);
 
@@ -54,7 +59,7 @@ public class ReportService : IReportService
             throw new ValidationException("This report form is invalid. Please open a new report form.", exception);
         }
 
-        var existing = await _repository.GetByReportIdAsync(reportId, cancellationToken);
+        var existing = await _repository.GetByReportIdForCitizenAsync(reportId, citizenUserId, cancellationToken);
         if (existing is not null)
         {
             return Replay(existing);
@@ -64,6 +69,7 @@ public class ReportService : IReportService
         {
             // The protected form token maps to the existing SQL primary key, across retries/restarts.
             ReportId = reportId,
+            CitizenUserId = citizenUserId,
             CaseNumber = string.Empty,
             Category = model.Category,
             Description = model.Description.Trim(),
@@ -102,7 +108,7 @@ public class ReportService : IReportService
             catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
             {
                 // Two requests can pass the lookup together. SQL chooses one winner.
-                existing = await _repository.GetByReportIdAsync(reportId, cancellationToken);
+                existing = await _repository.GetByReportIdForCitizenAsync(reportId, citizenUserId, cancellationToken);
                 if (existing is not null)
                 {
                     _context.ChangeTracker.Clear();
@@ -121,15 +127,26 @@ public class ReportService : IReportService
         return new CreateReportResult(report, outbox.MessageId);
     }
 
-    public Task<List<Report>> GetAllAsync(CancellationToken cancellationToken = default)
+    public Task<List<Report>> GetAllForCitizenAsync(string citizenUserId,
+        CancellationToken cancellationToken = default)
     {
-        return _repository.GetAllAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(citizenUserId))
+        {
+            throw new ValidationException("A signed-in citizen is required.");
+        }
+
+        return _repository.GetAllForCitizenAsync(citizenUserId, cancellationToken);
     }
 
-    public Task<Report?> GetByReportIdAsync(
-        Guid reportId, CancellationToken cancellationToken = default)
+    public Task<Report?> GetByReportIdForCitizenAsync(
+        Guid reportId, string citizenUserId, CancellationToken cancellationToken = default)
     {
-        return _repository.GetByReportIdAsync(reportId, cancellationToken);
+        if (string.IsNullOrWhiteSpace(citizenUserId))
+        {
+            throw new ValidationException("A signed-in citizen is required.");
+        }
+
+        return _repository.GetByReportIdForCitizenAsync(reportId, citizenUserId, cancellationToken);
     }
 
     private static bool IsCaseNumberCollision(DbUpdateException exception)

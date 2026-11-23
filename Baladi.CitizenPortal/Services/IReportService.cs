@@ -5,7 +5,9 @@ namespace Baladi.CitizenPortal.Services;
 
 public interface IReportService
 {
-    Task<CreateReportResult> CreateAsync(CreateReportViewModel model, CancellationToken cancellationToken = default);
-    Task<List<Report>> GetAllAsync(CancellationToken cancellationToken = default);
-    Task<Report?> GetByReportIdAsync(Guid reportId, CancellationToken cancellationToken = default);
+    Task<CreateReportResult> CreateAsync(string citizenUserId, CreateReportViewModel model,
+        CancellationToken cancellationToken = default);
+    Task<List<Report>> GetAllForCitizenAsync(string citizenUserId, CancellationToken cancellationToken = default);
+    Task<Report?> GetByReportIdForCitizenAsync(Guid reportId, string citizenUserId,
+        CancellationToken cancellationToken = default);
 }

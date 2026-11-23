@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Baladi.CitizenPortal.Services;
 using Baladi.CitizenPortal.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
@@ -7,6 +9,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Baladi.CitizenPortal.Controllers;
 
+[Authorize]
 public class ReportsController : Controller
 {
     private readonly IReportService _reportService;
@@ -24,7 +27,13 @@ public class ReportsController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        return View(await _reportService.GetAllAsync(cancellationToken));
+        var citizenUserId = RequireCitizenUserId();
+        if (citizenUserId is null)
+        {
+            return Challenge();
+        }
+
+        return View(await _reportService.GetAllForCitizenAsync(citizenUserId, cancellationToken));
     }
 
     [HttpGet]
@@ -48,7 +57,13 @@ public class ReportsController : Controller
 
         try
         {
-            var result = await _reportService.CreateAsync(model, cancellationToken);
+            var citizenUserId = RequireCitizenUserId();
+            if (citizenUserId is null)
+            {
+                return Challenge();
+            }
+
+            var result = await _reportService.CreateAsync(citizenUserId, model, cancellationToken);
             if (result.IsReplay)
             {
                 TempData["WarningMessage"] =
@@ -80,12 +95,24 @@ public class ReportsController : Controller
     [HttpGet]
     public async Task<IActionResult> Details(Guid id, CancellationToken cancellationToken)
     {
-        var report = await _reportService.GetByReportIdAsync(id, cancellationToken);
+        var citizenUserId = RequireCitizenUserId();
+        if (citizenUserId is null)
+        {
+            return Challenge();
+        }
+
+        var report = await _reportService.GetByReportIdForCitizenAsync(id, citizenUserId, cancellationToken);
         if (report is null)
         {
+            _logger.LogWarning("Citizen {CitizenUserId} was denied access to report {ReportId}.", citizenUserId, id);
             return NotFound();
         }
 
         return View(report);
+    }
+
+    private string? RequireCitizenUserId()
+    {
+        return User.FindFirstValue(ClaimTypes.NameIdentifier);
     }
 }

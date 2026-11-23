@@ -87,7 +87,11 @@ Both projects already declare separate UserSecretsId values. In Development, set
 ```powershell
 dotnet user-secrets set "RabbitMq:Password" "<RABBITMQ_PASSWORD>" --project Baladi.CitizenPortal
 dotnet user-secrets set "RabbitMq:Password" "<RABBITMQ_PASSWORD>" --project Baladi.MunicipalityDesk
+dotnet user-secrets set "SeedAdmin:Email" "admin@baladi.local" --project Baladi.MunicipalityDesk
+dotnet user-secrets set "SeedAdmin:Password" "<STRONG_LOCAL_ADMIN_PASSWORD>" --project Baladi.MunicipalityDesk
 ```
+
+CitizenPortal uses ASP.NET Core Identity for citizen self-registration and sign-in. MunicipalityDesk uses a separate Identity store for staff with roles **Admin**, **Manager**, and **Staff**. The first admin is created only when `SeedAdmin:Email` and `SeedAdmin:Password` are configured and no matching account exists. Citizens only see reports whose `CitizenUserId` matches the signed-in account; ownership is set server-side when a report is created.
 
 The default broker username is `baladi`, virtual host `/`, host `localhost`, port `5672`. Override `RabbitMq:UserName` in each app if your existing account differs. Passwords are omitted from appsettings files and validated at startup. Missing credentials are configuration errors, distinct from a temporary broker outage.
 
@@ -110,6 +114,8 @@ Each app has its own `InitialCreate` and `AddOutboxMessages` migrations. Do not 
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 dotnet ef database update AddOutboxMessages --project Baladi.CitizenPortal --startup-project Baladi.CitizenPortal --context CitizenDbContext
 dotnet ef database update AddOutboxMessages --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
+dotnet ef database update AddAspNetCoreIdentity --project Baladi.CitizenPortal --startup-project Baladi.CitizenPortal --context CitizenDbContext
+dotnet ef database update AddAspNetCoreIdentity --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
 ```
 
 For a fresh installation these apply InitialCreate followed by AddOutboxMessages. On an existing database they apply only missing migrations. No startup code automatically applies migrations. This review did not apply migrations or inspect the live migration history.
@@ -232,7 +238,8 @@ Check the matching Reports or Cases row in that same database. A non-null Publis
 ## Known bugs and limitations
 
 - **Historical tooling:** Task6's standalone service verification project now compiles and passes with outbox assertions. Its old live result file is historical, and older web scripts still assume pre-outbox timing and local tool locations; those scripts are not current live-test evidence.
-- **Prototype access control:** no login, report ownership checks or municipal role authorization is implemented. UseAuthorization alone does not protect endpoints. This is a local prototype, not a production-ready public service.
+- **Citizen ownership:** reports created before the Identity migration may have a null `CitizenUserId` and will not appear in any citizen account until backfilled. Pre-migration anonymous reports are not automatically assigned.
+- **Staff accounts:** only admins can create staff users through MunicipalityDesk. There is no public staff registration endpoint.
 - **Eventual consistency:** retries can reorder events; latest status versions converge, but no full intermediate transition history is retained. UI refresh is needed to see received changes.
 - **Clock dependence:** status timestamps assume reasonably synchronized UTC clocks. Clock rollback can make a newer version fail timestamp validation and enter a DLQ.
 - **Operational work remains:** no automatic DLQ replay, alerts, outbox cleanup, permanent-publish-failure dashboard, reconciliation or historical-report backfill. Published rows and retained failures accumulate. Data backups/retention need an operational policy.

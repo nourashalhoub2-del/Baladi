@@ -14,12 +14,23 @@ public class ReportRepository : IReportRepository
         _context = context;
     }
 
-    public Task<List<Report>> GetAllAsync(CancellationToken cancellationToken = default)
+    public Task<List<Report>> GetAllForCitizenAsync(string citizenUserId,
+        CancellationToken cancellationToken = default)
     {
         return _context.Reports
             .AsNoTracking()
+            .Where(entity => entity.CitizenUserId == citizenUserId)
             .OrderByDescending(entity => entity.CreatedAtUtc)
             .ToListAsync(cancellationToken);
+    }
+
+    public Task<Report?> GetByReportIdForCitizenAsync(Guid reportId, string citizenUserId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Reports
+            .AsNoTracking()
+            .SingleOrDefaultAsync(entity => entity.ReportId == reportId && entity.CitizenUserId == citizenUserId,
+                cancellationToken);
     }
 
     public Task<Report?> GetByReportIdAsync(Guid reportId, CancellationToken cancellationToken = default)

@@ -1,10 +1,11 @@
 using Baladi.MunicipalityDesk.Models;
 using Baladi.SharedContracts.Enums;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Baladi.MunicipalityDesk.Data;
 
-public class MunicipalityDbContext : DbContext
+public class MunicipalityDbContext : IdentityDbContext<StaffUser>
 {
     public MunicipalityDbContext(DbContextOptions<MunicipalityDbContext> options)
         : base(options)

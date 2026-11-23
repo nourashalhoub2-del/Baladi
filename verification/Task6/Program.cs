@@ -185,7 +185,10 @@ sealed class ReportRepo : Baladi.CitizenPortal.Repositories.IReportRepository
         Row.Status = message.Status; Row.Version = message.Version; Row.UpdatedAtUtc = message.UpdatedAtUtc;
         return Task.FromResult(true);
     }
-    public Task<List<Report>> GetAllAsync(CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<List<Report>> GetAllForCitizenAsync(string citizenUserId, CancellationToken ct = default)
+        => throw new NotSupportedException();
+    public Task<Report?> GetByReportIdForCitizenAsync(Guid id, string citizenUserId, CancellationToken ct = default)
+        => throw new NotSupportedException();
     public Task AddAsync(Report item, CancellationToken ct = default) => throw new NotSupportedException();
     public Task UpdateAsync(Report item, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<int> SaveChangesAsync(CancellationToken ct = default) => throw new NotSupportedException();

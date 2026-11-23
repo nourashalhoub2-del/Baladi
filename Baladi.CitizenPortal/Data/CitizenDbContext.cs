@@ -1,10 +1,11 @@
 using Baladi.CitizenPortal.Models;
 using Baladi.SharedContracts.Enums;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Baladi.CitizenPortal.Data;
 
-public class CitizenDbContext : DbContext
+public class CitizenDbContext : IdentityDbContext<CitizenUser>
 {
     public CitizenDbContext(DbContextOptions<CitizenDbContext> options)
         : base(options)
@@ -47,5 +48,11 @@ public class CitizenDbContext : DbContext
         entity.Property(item => item.Version).IsRequired().HasDefaultValue(0L);
         entity.Property(item => item.CreatedAtUtc).IsRequired();
         entity.Property(item => item.UpdatedAtUtc).IsRequired(false);
+        entity.Property(item => item.CitizenUserId).HasMaxLength(450);
+        entity.HasIndex(item => item.CitizenUserId);
+        entity.HasOne(item => item.CitizenUser)
+            .WithMany()
+            .HasForeignKey(item => item.CitizenUserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

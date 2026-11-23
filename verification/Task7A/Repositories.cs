@@ -49,10 +49,10 @@ public sealed class ReportState
     public object Gate { get; } = new();
     public Dictionary<Guid, Report> Rows { get; } = new();
     public FaultPlan Faults { get; } = new();
-    public void Seed(Guid id, string caseNumber)
+    public void Seed(Guid id, string caseNumber, string citizenUserId = "test-citizen-user")
     {
-        lock (Gate) Rows.Add(id, new Report { ReportId = id, CaseNumber = caseNumber, Category = "Other",
-            Description = "Task 7A synthetic citizen complaint", Location = "Synthetic test location",
+        lock (Gate) Rows.Add(id, new Report { ReportId = id, CitizenUserId = citizenUserId, CaseNumber = caseNumber,
+            Category = "Other", Description = "Task 7A synthetic citizen complaint", Location = "Synthetic test location",
             CreatedAtUtc = DateTimeOffset.UtcNow.AddHours(-1) });
     }
 }
@@ -65,9 +65,28 @@ public sealed class TestReportRepository(ReportState state) : Baladi.CitizenPort
         lock (state.Gate)
         {
             if (!state.Rows.TryGetValue(id, out var row)) return Task.FromResult<Report?>(null);
-            return Task.FromResult<Report?>(new Report { ReportId = row.ReportId, CaseNumber = row.CaseNumber,
+            return Task.FromResult<Report?>(new Report
+            {
+                ReportId = row.ReportId, CitizenUserId = row.CitizenUserId, CaseNumber = row.CaseNumber,
                 Category = row.Category, Description = row.Description, Location = row.Location,
-                CreatedAtUtc = row.CreatedAtUtc, UpdatedAtUtc = row.UpdatedAtUtc, Status = row.Status, Version = row.Version });
+                CreatedAtUtc = row.CreatedAtUtc, UpdatedAtUtc = row.UpdatedAtUtc, Status = row.Status, Version = row.Version
+            });
+        }
+    }
+
+    public Task<Report?> GetByReportIdForCitizenAsync(Guid id, string citizenUserId, CancellationToken ct = default)
+    {
+        state.Faults.Read(id);
+        lock (state.Gate)
+        {
+            if (!state.Rows.TryGetValue(id, out var row) || row.CitizenUserId != citizenUserId)
+                return Task.FromResult<Report?>(null);
+            return Task.FromResult<Report?>(new Report
+            {
+                ReportId = row.ReportId, CitizenUserId = row.CitizenUserId, CaseNumber = row.CaseNumber,
+                Category = row.Category, Description = row.Description, Location = row.Location,
+                CreatedAtUtc = row.CreatedAtUtc, UpdatedAtUtc = row.UpdatedAtUtc, Status = row.Status, Version = row.Version
+            });
         }
     }
     public Task<bool> TryApplyStatusAsync(CaseStatusChanged message, long expectedVersion, CancellationToken ct = default)
@@ -80,7 +99,8 @@ public sealed class TestReportRepository(ReportState state) : Baladi.CitizenPort
             return Task.FromResult(true);
         }
     }
-    public Task<List<Report>> GetAllAsync(CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<List<Report>> GetAllForCitizenAsync(string citizenUserId, CancellationToken ct = default)
+        => throw new NotSupportedException();
     public Task AddAsync(Report item, CancellationToken ct = default) => throw new NotSupportedException();
     public Task UpdateAsync(Report item, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<int> SaveChangesAsync(CancellationToken ct = default) => throw new NotSupportedException();

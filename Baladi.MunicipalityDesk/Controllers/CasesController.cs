@@ -1,4 +1,6 @@
+using Baladi.MunicipalityDesk.Security;
 using Baladi.MunicipalityDesk.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Baladi.MunicipalityDesk.ViewModels;
 using System.ComponentModel.DataAnnotations;
@@ -7,6 +9,7 @@ using Microsoft.Data.SqlClient;
 
 namespace Baladi.MunicipalityDesk.Controllers;
 
+[Authorize(Roles = RoleNames.StaffAreaRoles)]
 public class CasesController : Controller
 {
     private readonly ICaseService _caseService;
