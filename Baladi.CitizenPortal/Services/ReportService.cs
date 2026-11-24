@@ -65,11 +65,30 @@ public class ReportService : IReportService
             return Replay(existing);
         }
 
+        byte[]? photo = null;
+        if (model.Photo is not null)
+        {
+            if (model.Photo.Length <= 0 || model.Photo.Length > Baladi.SharedContracts.ReportPhoto.MaxBytes)
+                throw new ValidationException("Photo must be between 1 byte and 512 KB.");
+            await using var input = model.Photo.OpenReadStream();
+            using var output = new MemoryStream();
+            var buffer = new byte[8192];
+            int count;
+            while ((count = await input.ReadAsync(buffer, cancellationToken)) > 0)
+            {
+                if (output.Length + count > Baladi.SharedContracts.ReportPhoto.MaxBytes)
+                    throw new ValidationException("Photo exceeds 512 KB.");
+                output.Write(buffer, 0, count);
+            }
+            photo = output.ToArray();
+        }
+        var photoType = Baladi.SharedContracts.ReportPhoto.Validate(photo);
+
         var report = new Report
         {
             // The protected form token maps to the existing SQL primary key, across retries/restarts.
             ReportId = reportId,
-            CitizenUserId = citizenUserId,
+            CitizenUserId = citizenUserId, PhotoContent = photo, PhotoContentType = photoType,
             CaseNumber = string.Empty,
             Category = model.Category,
             Description = model.Description.Trim(),
@@ -80,6 +99,7 @@ public class ReportService : IReportService
             UpdatedAtUtc = null
         };
 
+        report.SlaDueAtUtc = report.CreatedAtUtc.AddHours(72);
         await _repository.AddAsync(report, cancellationToken);
 
         var outbox = new OutboxMessage
@@ -97,7 +117,7 @@ public class ReportService : IReportService
             {
                 MessageId = outbox.MessageId, ReportId = report.ReportId, CaseNumber = report.CaseNumber,
                 Category = report.Category, Description = report.Description, Location = report.Location,
-                CreatedAtUtc = report.CreatedAtUtc
+                CreatedAtUtc = report.CreatedAtUtc, PhotoContent = report.PhotoContent
             });
             try
             {

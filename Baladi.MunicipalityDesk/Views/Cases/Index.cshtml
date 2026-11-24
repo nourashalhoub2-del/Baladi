@@ -6,9 +6,24 @@
 
 <h1>Incoming Cases</h1>
 <p>Citizen reports received by the municipality through RabbitMQ.</p>
+<form method="get" class="row g-2 mb-3" aria-label="Filter cases">
+    <div class="col-md-3"><label for="search" class="form-label">Case number or location</label><input id="search" name="search" value="@Context.Request.Query["search"]" class="form-control" /></div>
+    <div class="col-md-2"><label for="status" class="form-label">Status</label><select id="status" name="status" class="form-select"><option value="">All statuses</option>
+        @foreach (var value in Enum.GetValues<ReportStatus>()) { <option value="@value" selected="@(Context.Request.Query["status"] == value.ToString())">@value</option> }
+    </select></div>
+    <div class="col-md-2"><label for="priority" class="form-label">Priority</label><select id="priority" name="priority" class="form-select"><option value="">All priorities</option>
+        @foreach (var value in Enum.GetValues<CasePriority>()) { <option value="@value" selected="@(Context.Request.Query["priority"] == value.ToString())">@value</option> }
+    </select></div>
+    <div class="col-md-3"><label for="departmentId" class="form-label">Department</label><select id="departmentId" name="departmentId" class="form-select"><option value="">All departments</option>
+        @foreach (var item in (IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Departments)
+        { <option value="@item.Value" selected="@(Context.Request.Query["departmentId"] == item.Value)">@item.Text</option> }
+    </select></div>
+    <div class="col-12"><label><input name="overdueOnly" type="checkbox" value="true" checked="@(Context.Request.Query["overdueOnly"] == "true")" /> Overdue cases only</label></div>
+    <div class="col-12"><button type="submit" class="btn btn-primary">Filter</button> <a asp-action="Index" class="btn btn-outline-secondary">Clear filters</a></div>
+</form>
 @if (Model.Count == 0)
 {
-    <div class="alert alert-info">No reports have been received yet. New citizen reports will appear here after processing.</div>
+    <div class="alert alert-info">No cases match these filters. Clear the filters or wait for new reports.</div>
 }
 else
 {
@@ -20,7 +35,8 @@ else
                     <th scope="col">Category</th>
                     <th scope="col">Location</th>
                     <th scope="col">Status</th>
-                    <th scope="col">Version</th>
+                    <th scope="col">Priority / department</th>
+                    <th scope="col">Visit / SLA (UTC)</th>
                     <th scope="col">Updated (UTC)</th>
                     <th scope="col">Report created (UTC)</th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -34,7 +50,9 @@ else
                         <td>@municipalCase.Category</td>
                         <td class="text-break">@municipalCase.Location</td>
                         <td><partial name="_StatusBadge" model="municipalCase.Status" /></td>
-                        <td>@municipalCase.Version</td>
+                        <td>@municipalCase.Priority<br />@(municipalCase.DepartmentName ?? "Unassigned")</td>
+                        <td><div>@(municipalCase.ScheduledForUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not scheduled")</div>
+                            <small>@Baladi.MunicipalityDesk.Services.CaseRules.SlaState(municipalCase.Status, municipalCase.SlaDueAtUtc, municipalCase.ResolvedAtUtc, DateTimeOffset.UtcNow)</small></td>
                         <td>@(municipalCase.UpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "Not updated yet")</td>
                         <td>@municipalCase.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm")</td>
                         <td>

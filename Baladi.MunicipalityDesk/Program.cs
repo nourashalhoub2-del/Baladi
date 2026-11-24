@@ -60,6 +60,8 @@ builder.Services.AddDbContext<MunicipalityDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddScoped<ICaseRepository, CaseRepository>();
 builder.Services.AddScoped<ICaseService, CaseService>();
+builder.Services.AddScoped<ICaseManagementService, CaseManagementService>();
+builder.Services.AddScoped<OperationsCatalogService>();
 builder.Services.AddScoped<ICaseNoteRepository, CaseNoteRepository>();
 builder.Services.AddScoped<ICaseHistoryRepository, CaseHistoryRepository>();
 builder.Services.AddScoped<ICaseNoteService, CaseNoteService>();

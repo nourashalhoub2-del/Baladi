@@ -1,0 +1,16 @@
+@model Baladi.MunicipalityDesk.Models.MunicipalCase
+@using Baladi.MunicipalityDesk.Services
+@{ var sla = CaseRules.SlaState(Model.Status, Model.SlaDueAtUtc, Model.ResolvedAtUtc, DateTimeOffset.UtcNow); }
+<div class="card mb-3"><div class="card-body">
+<h2 class="h5">Responsibility and deadlines</h2>
+<dl class="row mb-0">
+    <dt class="col-sm-4">Priority</dt><dd class="col-sm-8">@Model.Priority</dd>
+    <dt class="col-sm-4">Department</dt><dd class="col-sm-8">@(Model.DepartmentName ?? "Unassigned")</dd>
+    <dt class="col-sm-4">Responsible employee</dt><dd class="col-sm-8">@(Model.AssignedStaffName ?? "Unassigned")</dd>
+    <dt class="col-sm-4">Crew</dt><dd class="col-sm-8">@(Model.CrewName ?? "Unassigned")</dd>
+    <dt class="col-sm-4">Scheduled visit (UTC)</dt><dd class="col-sm-8">@(Model.ScheduledForUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not scheduled")</dd>
+    <dt class="col-sm-4">Resolution deadline (UTC)</dt><dd class="col-sm-8">@(Model.SlaDueAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not set")</dd>
+    <dt class="col-sm-4">SLA</dt><dd class="col-sm-8"><span class="badge @(sla == "Overdue" || sla == "Resolved late" ? "bg-danger" : "bg-secondary")">@sla</span></dd>
+    <dt class="col-sm-4">Resolved (UTC)</dt><dd class="col-sm-8">@(Model.ResolvedAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not recorded")</dd>
+</dl>
+</div></div>

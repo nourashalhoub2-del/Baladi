@@ -67,6 +67,9 @@ public class CaseService : ICaseService
         {
             throw new ValidationException($"Changing status from {existing.Status} to {newStatus} is not allowed.");
         }
+        if (newStatus is ReportStatus.Assigned or ReportStatus.InProgress
+            && (existing.DepartmentId is null || (existing.AssignedStaffId is null && existing.CrewId is null)))
+            throw new ValidationException("Choose a department and an employee or crew in Manage case before assigning work.");
         if (existing.Version == long.MaxValue)
         {
             throw new ValidationException("The case version cannot be incremented further.");
@@ -84,6 +87,7 @@ public class CaseService : ICaseService
         existing.Status = newStatus;
         existing.Version = expectedVersion + 1;
         existing.UpdatedAtUtc = updatedAtUtc;
+        if (newStatus == ReportStatus.Resolved) existing.ResolvedAtUtc = updatedAtUtc;
         var message = CaseSnapshot.Create(existing, Guid.NewGuid());
 
         _context.OutboxMessages.Add(new OutboxMessage
@@ -124,7 +128,10 @@ public class CaseService : ICaseService
             Status = ReportStatus.Submitted,
             Version = 0,
             CreatedAtUtc = message.CreatedAtUtc,
-            UpdatedAtUtc = null
+            UpdatedAtUtc = null,
+            SlaDueAtUtc = message.CreatedAtUtc.AddHours(72),
+            PhotoContent = message.PhotoContent,
+            PhotoContentType = Baladi.SharedContracts.ReportPhoto.Validate(message.PhotoContent)
         };
 
         await _repository.AddAsync(municipalCase, cancellationToken);
@@ -265,6 +272,7 @@ public class CaseService : ICaseService
 
     private static void ValidateMessage(ReportCreated message)
     {
+        Baladi.SharedContracts.ReportPhoto.Validate(message.PhotoContent);
         if (message.MessageId == Guid.Empty || message.ReportId == Guid.Empty)
         {
             throw new ValidationException("MessageId and ReportId must be non-empty GUIDs.");

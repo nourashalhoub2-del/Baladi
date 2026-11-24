@@ -4,6 +4,16 @@ namespace Baladi.CitizenPortal.Models;
 
 public class Report
 {
+    public CasePriority Priority { get; set; } = CasePriority.Normal;
+    public string? DepartmentName { get; set; }
+    public string? AssignedStaffName { get; set; }
+    public string? CrewName { get; set; }
+    public DateTimeOffset? ScheduledForUtc { get; set; }
+    public DateTimeOffset? SlaDueAtUtc { get; set; }
+    public DateTimeOffset? ResolvedAtUtc { get; set; }
+    public byte[]? PhotoContent { get; set; }
+    public string? PhotoContentType { get; set; }
+
     public Guid ReportId { get; set; }
 
     /// <summary>

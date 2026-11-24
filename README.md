@@ -2,7 +2,7 @@
 
 Baladi is a municipal reporting prototype with two independent ASP.NET Core MVC applications. Citizens submit local problems in **CitizenPortal**. Municipal staff view cases and change their status in **MunicipalityDesk**. RabbitMQ carries events in both directions; the applications never call each other over HTTP or read each other's database.
 
-The current core supports report submission, case creation, controlled status changes and reliable asynchronous synchronization. Additional municipal business features are deferred.
+The current core supports Identity accounts/roles, report submission and tracking, asynchronous edit/cancel requests, municipal status management, internal notes/history and reliable synchronization. See the final Synchronization repair section for current version authority, retry topology, verification and upgrade details. Additional municipal business features are deferred.
 
 ## Technologies and versions
 
@@ -39,8 +39,8 @@ DbContexts, repositories and business services are scoped. RabbitMQ connection, 
 
 | Application | Local database | Tables it owns |
 | --- | --- | --- |
-| CitizenPortal | BaladiCitizenDB | Reports, OutboxMessages, EF migration history |
-| MunicipalityDesk | BaladiMunicipalityDB | Cases, OutboxMessages, EF migration history |
+| CitizenPortal | BaladiCitizenDB | Identity, Reports, OutboxMessages, EF migration history |
+| MunicipalityDesk | BaladiMunicipalityDB | Staff Identity, Cases, notes/history, Departments, Crews, OutboxMessages, EF migration history |
 
 ReportId identifies the same business report across both databases. That is data replication through events, not a shared table or cross-database relationship. Keep database names distinct when overriding configuration.
 
@@ -119,7 +119,7 @@ dotnet ef database update AddAspNetCoreIdentity --project Baladi.MunicipalityDes
 dotnet ef database update AddCaseNotesAndHistory --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
 ```
 
-Citizens may edit or cancel their own reports only while status is **Submitted**; changes publish through the transactional outbox (`ReportDetailsChanged`, `ReportCancelled`). Internal case notes and history exist only in **BaladiMunicipalityDB** and are not exposed to CitizenPortal.
+Citizens may request edits or cancellation of their own reports only while local status is **Submitted**; requests publish through the transactional outbox (`ReportDetailsChanged`, `ReportCancelled`). Internal case notes and history exist only in **BaladiMunicipalityDB** and are not exposed to CitizenPortal.
 
 For a fresh installation these apply InitialCreate followed by AddOutboxMessages. On an existing database they apply only missing migrations. No startup code automatically applies migrations. This review did not apply migrations or inspect the live migration history.
 
@@ -256,9 +256,9 @@ Check the matching Reports or Cases row in that same database. A non-null Publis
 
 The supplied core architecture checklist is implemented in source; runtime evidence and remaining manual checks are detailed in [the final review](verification/Task7C/ArchitectureReview.md). The original professor rubric is not present in this checkout, so requirements beyond the supplied list cannot be certified.
 
-Four business message types exist: ReportCreated, ReportDetailsChanged, ReportCancelled and CaseStatusChanged. Retry queues, DLQs and the outbox do not count as additional business message types.
+The case module has four business contracts: ReportCreated, ReportDetailsChanged, ReportCancelled and CaseStatusChanged. The middle two are citizen change requests; only MunicipalityDesk assigns confirmed versions. Retry queues, DLQs and the outbox are infrastructure, not additional business contracts.
 
-Potential future municipal features include employee/department assignment, citizen feedback, attachments, notifications and municipal dashboards. Possible future contracts such as CaseAssigned and CitizenFeedbackSubmitted are proposals only; they are not implemented. Task7C adds documentation and verification, not these features.
+Identity authentication, citizen ownership, staff roles, internal notes and case history are implemented. Remaining features include employee/department assignment, citizen feedback, attachments, notifications and municipal dashboards. Possible future contracts such as CaseAssigned and CitizenFeedbackSubmitted are proposals only; they are not implemented. Task7C adds documentation and verification, not these features.
 
 
 ## Synchronization repair (current behavior)
@@ -289,5 +289,49 @@ Latest local result: build succeeded with 0 warnings and 0 errors; all 29 focuse
 
 Before the team relies on the repair, run the live round trip, simultaneous citizen/staff actions, duplicate delivery, broker outage/recovery and retry/DLQ checks against labelled synthetic data. No live databases or broker settings were changed as part of this source repair.
 
+### Main remaining modules
 
-Next modules: full case management, taxes/fees, appointments, permits, SignalR, dashboards/exports and AI.
+Case management is implemented as described below. Main remaining modules:
+
+- Municipal taxes/fees and simulated payments.
+
+1. Appointment requests with approval, rejection and rescheduling.
+2. Document/permit requests and supporting uploads.
+3. SignalR notifications, including explicit outcomes for asynchronous citizen requests.
+4. Dashboard charts, statistics and PDF/Excel exports (including aggregate SLA reporting).
+5. External AI API for suggested complaint classification/department, reviewed by staff.
+6. Remaining entity CRUD, interface polish, security/integration checks, updated documentation and final demo.
+
+
+## Case management module
+
+### Included behavior
+
+- Citizens can attach **one optional PNG/JPEG photo at report creation**, at most 512 KB and 4096 pixels per side. Extension and browser MIME are ignored; signature/frame dimensions are checked server-side. This is bounded format validation, not antivirus scanning or full raster decoding. Photo replacement/removal is not part of the edit workflow.
+- Photo bytes travel in `ReportCreated` through RabbitMQ and are stored in **each app's own SQL database**. The other application is never called to fetch a photo. Both consumers allow a bounded 1 MB JSON payload for base64 overhead. List queries exclude photo bytes. Photos are served via authenticated controller actions, with citizen ownership checks, no-store caching and nosniff headers; there are no public upload URLs or shared file paths.
+- Admin/Manager users manage departments and crews at `/Operations`. Departments have configurable normal SLA hours. Both entities can be edited/deactivated; referenced entities cannot be deleted. A referenced crew cannot be moved to a different department. Historical case display names/deadlines are snapshots and do not change when a catalog entry is renamed.
+- Municipal staff use **Manage assignment & schedule** from case details. Cases have Low/Normal/High/Urgent priority, an optional department, responsible employee and/or crew, a planned visit and resolution deadline. Crew/department consistency, active catalog entries and staff role/lockout status are checked. Crews represent named teams, not a separate employee membership roster.
+- Assignment does not silently change the case's status. To move to Assigned/InProgress, select a department and an employee or crew first. Resolved/Closed/Rejected/Cancelled cases cannot be reassigned. Status transitions continue through the existing status form.
+- New reports receive a normal deadline of creation + 72 hours. In Manage case, clearing the deadline recalculates it from creation time and the selected department's normal SLA: Low = twice normal, Normal = normal, High = min(normal,24h), Urgent = min(normal,4h). An explicit deadline overrides that calculation and cannot precede creation. Changing priority alone preserves the entered deadline. All form times are **UTC**. A new/changed visit must be in the future and have an assigned employee or crew. Scheduling is one planned visit per case; resource capacity/overlap optimization and a calendar are outside this module.
+- Staff see SLA states Not set / Within deadline / Overdue / Met / Resolved late / Not applicable. First transition to Resolved records completion time; later request rejection or closure must preserve it. Legacy completed records without completion times show that the time is unavailable, rather than claiming an SLA result. Existing rows are not automatically backfilled with guessed deadlines.
+- Cases can be filtered by case number/location, status, priority, department and overdue-only. Filtering currently operates on the loaded case list; pagination and query-side filtering can be added when data volume warrants it.
+- Management changes save the case, actor audit history and full citizen snapshot outbox event together. A version concurrency token protects management edits against other staff or asynchronous citizen requests. `CaseStatusChanged` has additive management fields and `HasManagementSnapshot`; older events without that flag preserve existing metadata. Citizen detail pages show the confirmed department, priority, employee/crew, visit and deadline after synchronization/refresh. Internal notes remain private.
+
+### Database setup (when ready)
+
+Both projects include an additive `AddCaseManagement` migration. It adds nullable photo/management fields, Normal priority defaults, departments/crews and restricted assignment foreign keys. Existing data is retained. **The migrations were generated, not applied during development.** After reviewing connection strings, apply the latest migrations:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet ef database update --project Baladi.CitizenPortal
+dotnet ef database update --project Baladi.MunicipalityDesk
+```
+
+Restart both apps on the same code version. Admin/Manager creates a department (for example Roads, 72 hours) and a crew, and Admin creates a staff account if needed. Submit a labelled synthetic report with a small photo, open its municipal case, set responsibility/priority/visit/deadline, and refresh the citizen's details after the outbox publishes. Then move UnderReview -> Assigned -> InProgress -> Resolved and inspect completion/SLA/history.
+
+### Verification and limits
+
+Latest case-management verification: build passed with **0 warnings and 0 errors**, **72 checks passed**, and both EF models match their migration snapshots. The expanded `verification/Phase21` executable covers the synchronization repair and case management with EF InMemory, repository/channel doubles and Razor rendering. It checks photo validation/ownership/storage, message size, assignment rules, inactive/invalid selections, stale/concurrent writes, management snapshots, referenced catalog deletion/movement, SLA calculations and rendered forms/pages. Run the restore/build/executable commands in the synchronization section above. This does not establish live SQL rollback, applied migrations, actual broker delivery, browser layout or outage recovery.
+
+When Docker/SQL are available, verify the full photo and assignment round trip, citizen access isolation, two simultaneous staff edits, a staff update racing a citizen request, broker outage/recovery, retry/DLQ and SQL transaction rollback. No live service or database was changed for this module. Full SignalR, AI, dashboards/exports, payments, appointments and permits remain separate tasks.
+

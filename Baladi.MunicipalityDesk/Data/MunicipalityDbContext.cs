@@ -12,6 +12,9 @@ public class MunicipalityDbContext : IdentityDbContext<StaffUser>
     {
     }
 
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Crew> Crews => Set<Crew>();
+
     public DbSet<MunicipalCase> Cases => Set<MunicipalCase>();
 
     public DbSet<CaseNote> CaseNotes => Set<CaseNote>();
@@ -23,7 +26,6 @@ public class MunicipalityDbContext : IdentityDbContext<StaffUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-
         var outbox = modelBuilder.Entity<OutboxMessage>();
         outbox.ToTable("OutboxMessages", table =>
         {
@@ -52,6 +54,24 @@ public class MunicipalityDbContext : IdentityDbContext<StaffUser>
         entity.Property(item => item.Version).IsRequired().HasDefaultValue(0L);
         entity.Property(item => item.CreatedAtUtc).IsRequired();
         entity.Property(item => item.UpdatedAtUtc).IsRequired(false);
+        entity.Property(x => x.Priority).HasDefaultValue(CasePriority.Normal).HasSentinel((CasePriority)(-1));
+        entity.Property(x => x.DepartmentName).HasMaxLength(100);
+        entity.Property(x => x.AssignedStaffName).HasMaxLength(200);
+        entity.Property(x => x.CrewName).HasMaxLength(100);
+        entity.Property(x => x.PhotoContentType).HasMaxLength(30);
+        entity.Property(x => x.PhotoContent).HasMaxLength(Baladi.SharedContracts.ReportPhoto.MaxBytes);
+        entity.HasIndex(x => x.SlaDueAtUtc);
+        entity.Property(x => x.Version).IsConcurrencyToken();
+        entity.Property(x => x.AssignedStaffId).HasMaxLength(450);
+        entity.HasOne<Department>().WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne<Crew>().WithMany().HasForeignKey(x => x.CrewId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne<StaffUser>().WithMany().HasForeignKey(x => x.AssignedStaffId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasIndex(x => new { x.DepartmentId, x.Status });
+        modelBuilder.Entity<Department>().HasIndex(x => x.Name).IsUnique();
+        modelBuilder.Entity<Crew>().HasIndex(x => new { x.DepartmentId, x.Name }).IsUnique();
+        modelBuilder.Entity<Crew>().HasOne<Department>().WithMany().HasForeignKey(x => x.DepartmentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
 
         var note = modelBuilder.Entity<CaseNote>();
         note.ToTable("CaseNotes");

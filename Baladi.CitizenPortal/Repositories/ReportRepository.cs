@@ -21,6 +21,26 @@ public class ReportRepository : IReportRepository
         return _context.Reports
             .AsNoTracking()
             .Where(entity => entity.CitizenUserId == citizenUserId)
+            .Select(entity => new Report
+            {
+                ReportId = entity.ReportId,
+                CaseNumber = entity.CaseNumber,
+                Category = entity.Category,
+                Description = entity.Description,
+                Location = entity.Location,
+                Status = entity.Status,
+                Version = entity.Version,
+                CreatedAtUtc = entity.CreatedAtUtc,
+                UpdatedAtUtc = entity.UpdatedAtUtc,
+                Priority = entity.Priority,
+                DepartmentName = entity.DepartmentName,
+                AssignedStaffName = entity.AssignedStaffName,
+                CrewName = entity.CrewName,
+                ScheduledForUtc = entity.ScheduledForUtc,
+                SlaDueAtUtc = entity.SlaDueAtUtc,
+                ResolvedAtUtc = entity.ResolvedAtUtc,
+                CitizenUserId = entity.CitizenUserId,
+            })
             .OrderByDescending(entity => entity.CreatedAtUtc)
             .ToListAsync(cancellationToken);
     }
@@ -54,6 +74,13 @@ public class ReportRepository : IReportRepository
             .Where(item => item.ReportId == message.ReportId && item.CaseNumber == message.CaseNumber
                 && item.Version == expectedVersion && item.Version < message.Version)
             .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Priority, item => message.HasManagementSnapshot ? message.Priority : item.Priority)
+                .SetProperty(item => item.DepartmentName, item => message.HasManagementSnapshot ? message.DepartmentName : item.DepartmentName)
+                .SetProperty(item => item.AssignedStaffName, item => message.HasManagementSnapshot ? message.AssignedStaffName : item.AssignedStaffName)
+                .SetProperty(item => item.CrewName, item => message.HasManagementSnapshot ? message.CrewName : item.CrewName)
+                .SetProperty(item => item.ScheduledForUtc, item => message.HasManagementSnapshot ? message.ScheduledForUtc : item.ScheduledForUtc)
+                .SetProperty(item => item.SlaDueAtUtc, item => message.HasManagementSnapshot ? message.SlaDueAtUtc : item.SlaDueAtUtc)
+                .SetProperty(item => item.ResolvedAtUtc, item => message.HasManagementSnapshot ? message.ResolvedAtUtc : item.ResolvedAtUtc)
                 .SetProperty(item => item.Category, item => message.Category ?? item.Category)
                 .SetProperty(item => item.Description, item => message.Description ?? item.Description)
                 .SetProperty(item => item.Location, item => message.Location ?? item.Location)

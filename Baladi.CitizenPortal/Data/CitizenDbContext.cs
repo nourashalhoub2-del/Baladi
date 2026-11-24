@@ -19,7 +19,6 @@ public class CitizenDbContext : IdentityDbContext<CitizenUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-
         var outbox = modelBuilder.Entity<OutboxMessage>();
         outbox.ToTable("OutboxMessages", table =>
         {
@@ -48,6 +47,14 @@ public class CitizenDbContext : IdentityDbContext<CitizenUser>
         entity.Property(item => item.Version).IsRequired().HasDefaultValue(0L);
         entity.Property(item => item.CreatedAtUtc).IsRequired();
         entity.Property(item => item.UpdatedAtUtc).IsRequired(false);
+        entity.Property(x => x.Priority).HasDefaultValue(CasePriority.Normal).HasSentinel((CasePriority)(-1));
+        entity.Property(x => x.DepartmentName).HasMaxLength(100);
+        entity.Property(x => x.AssignedStaffName).HasMaxLength(200);
+        entity.Property(x => x.CrewName).HasMaxLength(100);
+        entity.Property(x => x.PhotoContentType).HasMaxLength(30);
+        entity.Property(x => x.PhotoContent).HasMaxLength(Baladi.SharedContracts.ReportPhoto.MaxBytes);
+        entity.HasIndex(x => x.SlaDueAtUtc);
+
         entity.Property(item => item.CitizenUserId).HasMaxLength(450);
         entity.HasIndex(item => item.CitizenUserId);
         entity.HasOne(item => item.CitizenUser)

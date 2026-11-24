@@ -134,7 +134,7 @@ public abstract class ReliableConsumer<TMessage> : BackgroundService where TMess
         {
             retryCount = ConsumerFailurePolicy.ReadRetryCount(delivery.BasicProperties,
                 RabbitMqReliabilityTopology.RetryQueue(_queue));
-            if (delivery.Exchange != _options.ExchangeName || !AcceptsRoutingKey(delivery.RoutingKey) || body.Length > 64 * 1024)
+            if (delivery.Exchange != _options.ExchangeName || !AcceptsRoutingKey(delivery.RoutingKey) || body.Length > 1024 * 1024)
             {
                 throw new ValidationException("Unexpected exchange, routing key, or oversized message.");
             }

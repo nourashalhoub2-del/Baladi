@@ -42,6 +42,22 @@
     </div>
 </div>
 
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h5">Municipality follow-up</h2>
+    <dl class="row mb-0">
+        <dt class="col-sm-4">Priority</dt><dd class="col-sm-8">@Model.Priority</dd>
+        <dt class="col-sm-4">Department</dt><dd class="col-sm-8">@(Model.DepartmentName ?? "Not assigned yet")</dd>
+        <dt class="col-sm-4">Responsible employee</dt><dd class="col-sm-8">@(Model.AssignedStaffName ?? "Not assigned yet")</dd>
+        <dt class="col-sm-4">Crew</dt><dd class="col-sm-8">@(Model.CrewName ?? "Not assigned yet")</dd>
+        <dt class="col-sm-4">Scheduled visit (UTC)</dt><dd class="col-sm-8">@(Model.ScheduledForUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not scheduled")</dd>
+        <dt class="col-sm-4">Resolution deadline (UTC)</dt><dd class="col-sm-8">@(Model.SlaDueAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not set")</dd>
+    </dl>
+</div></div>
+@if (Model.PhotoContent is not null)
+{
+    <figure><img src="@Url.Action("Photo", new { id = Model.ReportId })" alt="Your report photo" class="img-fluid rounded border" style="max-height:400px" />
+    <figcaption class="text-muted">Photo attached to your report</figcaption></figure>
+}
 <div class="d-flex flex-wrap gap-2">
     <a asp-action="Index" class="btn btn-outline-secondary">Back to My Reports</a>
     @if (canEdit)

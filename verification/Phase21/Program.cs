@@ -145,6 +145,8 @@ try
 catch (ValidationException) { Check(true, "Mismatched envelope rejected"); }
 
 await CitizenSynchronizationChecks.Run(Check);
+await CaseManagementChecks.Run(Check);
+await RazorChecks.Run(Check);
 var topologyChannel = System.Reflection.DispatchProxy.Create<IChannel, TopologyChannelDouble>();
 var topology = (TopologyChannelDouble)(object)topologyChannel;
 await RabbitMqReliabilityTopology.DeclareAsync(topologyChannel, new RabbitMqOptions

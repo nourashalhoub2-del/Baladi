@@ -9,7 +9,7 @@
 
 <div class="row">
     <div class="col-lg-8">
-        <form id="report-form" asp-controller="Reports" asp-action="Create" method="post">
+        <form id="report-form" asp-controller="Reports" asp-action="Create" method="post" enctype="multipart/form-data">
             <input asp-for="SubmissionToken" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
             <div class="mb-3">
@@ -32,6 +32,12 @@
                 <label asp-for="Location" class="form-label"></label>
                 <input asp-for="Location" class="form-control" maxlength="500" required />
                 <span asp-validation-for="Location" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Photo" class="form-label">Photo (optional)</label>
+                <input asp-for="Photo" type="file" accept="image/png,image/jpeg" class="form-control" />
+                <div class="form-text">PNG or JPEG, maximum 512 KB. If validation fails, select the photo again.</div>
+                <span asp-validation-for="Photo" class="text-danger"></span>
             </div>
             <button type="submit" class="btn btn-primary">Submit Report</button>
             <a asp-action="Index" class="btn btn-outline-secondary">My Reports</a>

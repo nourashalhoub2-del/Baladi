@@ -42,10 +42,16 @@ static class CitizenSynchronizationChecks
         {
             MessageId = Guid.NewGuid(), ReportId = row.ReportId, CaseNumber = row.CaseNumber,
             Status = ReportStatus.Submitted, Version = 2, UpdatedAtUtc = now,
-            Category = "Pothole", Description = "Confirmed edit", Location = "Confirmed location"
+            Category = "Pothole", Description = "Confirmed edit", Location = "Confirmed location",
+            HasManagementSnapshot = true, Priority = CasePriority.High, DepartmentName = "Roads",
+            CrewName = "Road crew", AssignedStaffName = "Employee", ScheduledForUtc = now.AddHours(1),
+            SlaDueAtUtc = now.AddHours(4)
         };
         check(await status.ProcessAsync(snapshot) == StatusProcessingResult.Applied
             && row.Description == "Confirmed edit", "Authoritative snapshot applies content and Submitted status");
+        check(row.Priority == CasePriority.High && row.DepartmentName == "Roads"
+            && row.CrewName == "Road crew" && row.ScheduledForUtc == snapshot.ScheduledForUtc,
+            "Confirmed management metadata reaches the citizen report");
         check(await status.ProcessAsync(snapshot) == StatusProcessingResult.Duplicate, "Response replay is idempotent");
         var older = new CaseStatusChanged
         {
@@ -75,6 +81,13 @@ public class CitizenRepositoryDouble : DispatchProxy
                 var m = (CaseStatusChanged)args![0]!;
                 if (Row.Version != (long)args[1]!) return Task.FromResult(false);
                 Row.Status = m.Status; Row.Version = m.Version; Row.UpdatedAtUtc = m.UpdatedAtUtc;
+                if (m.HasManagementSnapshot)
+                {
+                    Row.Priority = m.Priority; Row.DepartmentName = m.DepartmentName;
+                    Row.AssignedStaffName = m.AssignedStaffName; Row.CrewName = m.CrewName;
+                    Row.ScheduledForUtc = m.ScheduledForUtc; Row.SlaDueAtUtc = m.SlaDueAtUtc;
+                    Row.ResolvedAtUtc = m.ResolvedAtUtc;
+                }
                 Row.Category = m.Category ?? Row.Category;
                 Row.Description = m.Description ?? Row.Description;
                 Row.Location = m.Location ?? Row.Location;
