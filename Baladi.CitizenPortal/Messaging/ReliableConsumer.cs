@@ -137,6 +137,18 @@ public abstract class ReliableConsumer<TMessage> : BackgroundService where TMess
             }
             await using var scope = _scopeFactory.CreateAsyncScope();
             result = await DispatchAsync(body, delivery.RoutingKey, delivery.BasicProperties, scope.ServiceProvider, cancellationToken);
+            // Database synchronization is durable; notifications are best effort hints only.
+            try
+            {
+                await scope.ServiceProvider.GetRequiredService<Baladi.CitizenPortal.Notifications.UpdateNotifier>()
+                    .NotifyAsync(body, cancellationToken);
+            }
+            catch (Exception notificationError)
+            {
+                _logger.LogWarning("Live notification unavailable ({FailureType}); saved data remains accessible on refresh.",
+                    notificationError.GetType().Name);
+            }
+
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

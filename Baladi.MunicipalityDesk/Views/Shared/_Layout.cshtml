@@ -65,6 +65,12 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div id="live-update-banner" class="alert alert-info" role="status" hidden>
+                    An update is available. Refresh when you are ready to see the latest information.
+                </div>
+            }
             @RenderBody()
         </main>
     </div>
@@ -77,6 +83,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/live-updates.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

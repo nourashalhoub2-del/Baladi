@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
+builder.Services.AddScoped<Baladi.CitizenPortal.Notifications.UpdateNotifier>();
 builder.Services.AddDataProtection();
 
 builder.Services.AddIdentity<CitizenUser, IdentityRole>(options =>
@@ -82,5 +84,7 @@ app.UseAuthorization();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.MapHub<Baladi.CitizenPortal.Notifications.UpdatesHub>("/updates");
 
 app.Run();
