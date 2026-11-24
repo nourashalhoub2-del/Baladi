@@ -49,6 +49,9 @@ builder.Services.AddSingleton<RabbitMqConnection>();
 builder.Services.AddSingleton<RabbitMqTopology>();
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
+builder.Services.AddHostedService<FinanceConsumer>();
+builder.Services.AddScoped<CitizenBillingService>();
+builder.Services.AddSingleton<IDemoPaymentGateway, DemoPaymentGateway>();
 builder.Services.AddHostedService<CaseStatusChangedConsumer>();
 
 var connectionString = builder.Configuration.GetConnectionString("CitizenConnection")

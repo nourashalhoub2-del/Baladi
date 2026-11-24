@@ -51,6 +51,9 @@ builder.Services.AddSingleton<RabbitMqConnection>();
 builder.Services.AddSingleton<RabbitMqTopology>();
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
+builder.Services.AddHostedService<FinanceConsumer>();
+builder.Services.AddScoped<MunicipalBillingService>();
+builder.Services.AddDataProtection();
 builder.Services.AddHostedService<MunicipalityEventsConsumer>();
 
 var connectionString = builder.Configuration.GetConnectionString("MunicipalityConnection")

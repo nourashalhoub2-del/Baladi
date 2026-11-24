@@ -1,0 +1,18 @@
+@model Baladi.MunicipalityDesk.ViewModels.IssueTaxChargeViewModel
+@using Baladi.SharedContracts.Finance
+@{ ViewData["Title"] = "Issue charge"; }
+<h1>Issue a demo tax or fee</h1>
+<p>Citizens must activate their billing profile first. Amounts are entered manually for this university project.</p>
+<form asp-action="Issue" method="post" class="col-lg-7">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input asp-for="SubmissionToken" type="hidden" />
+    <div class="mb-3"><label asp-for="BillingAccountId" class="form-label">Citizen</label><select asp-for="BillingAccountId" asp-items="Model.Citizens" class="form-select"><option value="">Select citizen</option></select></div>
+    <div class="mb-3"><label asp-for="Kind" class="form-label">Type</label><select asp-for="Kind" asp-items="Html.GetEnumSelectList<ChargeKind>()" class="form-select"></select></div>
+    <div class="mb-3"><label asp-for="Description" class="form-label"></label><input asp-for="Description" class="form-control" maxlength="500" /></div>
+    <div class="mb-3"><label asp-for="Amount" class="form-label"></label><input asp-for="Amount" type="number" min="0.01" max="1000000000" step="0.01" class="form-control" /></div>
+    <div class="mb-3"><label asp-for="Currency" class="form-label"></label><select asp-for="Currency" class="form-select"><option>USD</option><option>LBP</option></select></div>
+    <div class="mb-3"><label asp-for="DueAtUtc" class="form-label"></label><input asp-for="DueAtUtc" type="datetime-local" class="form-control" /></div>
+    <p class="text-muted">Issued charges are immutable. To correct an unpaid charge, void it and issue a replacement. Paid charges retain their audit history.</p>
+    <button type="submit" class="btn btn-primary">Issue simulated charge</button><a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

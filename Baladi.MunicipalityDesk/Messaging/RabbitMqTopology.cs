@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Baladi.SharedContracts.Finance;
 using RabbitMQ.Client;
 
 namespace Baladi.MunicipalityDesk.Messaging;
@@ -77,6 +78,16 @@ public sealed class RabbitMqTopology : IAsyncDisposable
                 exchange: _options.ExchangeName,
                 routingKey: _options.CaseStatusChangedRoutingKey,
                 cancellationToken: cancellationToken);
+
+            foreach (var (queue, key) in new[]
+            {
+                (FinanceRoutes.MunicipalQueue, FinanceRoutes.Account), (FinanceRoutes.MunicipalQueue, FinanceRoutes.Payment),
+                (FinanceRoutes.CitizenQueue, FinanceRoutes.Charge)
+            })
+            {
+                await _channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken);
+                await _channel.QueueBindAsync(queue, _options.ExchangeName, key, cancellationToken: cancellationToken);
+            }
 
             await RabbitMqReliabilityTopology.DeclareAsync(_channel, _options, cancellationToken);
 

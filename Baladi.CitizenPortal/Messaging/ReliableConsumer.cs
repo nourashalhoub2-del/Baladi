@@ -27,6 +27,14 @@ public abstract class ReliableConsumer<TMessage> : BackgroundService where TMess
         _routingKey = routingKey;
     }
 
+    protected virtual bool AcceptsRoutingKey(string key) => key == _routingKey;
+    protected virtual async Task<string> DispatchAsync(byte[] body, string key, IReadOnlyBasicProperties properties,
+        IServiceProvider services, CancellationToken token)
+    {
+        var message = JsonSerializer.Deserialize<TMessage>(body) ?? throw new ValidationException("Message must not be null.");
+        ValidateEnvelope(properties, typeof(TMessage), MessageId(message), ReportId(message));
+        return await ProcessAsync(message, services, token);
+    }
     protected abstract Guid MessageId(TMessage message);
     protected abstract Guid ReportId(TMessage message);
     protected abstract Task<string> ProcessAsync(TMessage message, IServiceProvider services, CancellationToken cancellationToken);
@@ -123,15 +131,12 @@ public abstract class ReliableConsumer<TMessage> : BackgroundService where TMess
         {
             retryCount = ConsumerFailurePolicy.ReadRetryCount(delivery.BasicProperties,
                 RabbitMqReliabilityTopology.RetryQueue(_queue));
-            if (delivery.Exchange != _options.ExchangeName || delivery.RoutingKey != _routingKey || body.Length > 1024 * 1024)
+            if (delivery.Exchange != _options.ExchangeName || !AcceptsRoutingKey(delivery.RoutingKey) || body.Length > 1024 * 1024)
             {
                 throw new ValidationException("Unexpected exchange, routing key, or oversized message.");
             }
-            var message = JsonSerializer.Deserialize<TMessage>(body)
-                ?? throw new ValidationException("Message must not be null.");
-            ValidateEnvelope(delivery.BasicProperties, message);
             await using var scope = _scopeFactory.CreateAsyncScope();
-            result = await ProcessAsync(message, scope.ServiceProvider, cancellationToken);
+            result = await DispatchAsync(body, delivery.RoutingKey, delivery.BasicProperties, scope.ServiceProvider, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -151,7 +156,7 @@ public abstract class ReliableConsumer<TMessage> : BackgroundService where TMess
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             // mandatory + tracked confirms: nack, unroutable return, and timeout must never ACK the original.
-            await forwarding.BasicPublishAsync(exchange, _routingKey, mandatory: true,
+            await forwarding.BasicPublishAsync(exchange, delivery.RoutingKey, mandatory: true,
                 basicProperties: properties, body: body, cancellationToken: timeout.Token);
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, cancellationToken: cancellationToken);
             _logger.LogWarning("Confirmed {Destination} for {MessageType} {MessageId}, report {ReportId}, retry count {RetryCount}, reason {Reason}; original delivery acknowledged.",
@@ -167,24 +172,24 @@ public abstract class ReliableConsumer<TMessage> : BackgroundService where TMess
             typeof(TMessage).Name, delivery.BasicProperties.MessageId, delivery.BasicProperties.CorrelationId, result, retryCount);
     }
 
-    private void ValidateEnvelope(IReadOnlyBasicProperties properties, TMessage message)
+    protected static void ValidateEnvelope(IReadOnlyBasicProperties properties, Type messageType, Guid messageId, Guid businessId)
     {
         if (properties.ContentType is not null
             && !string.Equals(properties.ContentType, "application/json", StringComparison.OrdinalIgnoreCase))
         {
             throw new ValidationException("Unexpected content type.");
         }
-        if (properties.Type is not null && properties.Type != typeof(TMessage).Name)
+        if (properties.Type is not null && properties.Type != messageType.Name)
         {
             throw new ValidationException("Unexpected message type.");
         }
         if (properties.MessageId is not null
-            && (!Guid.TryParse(properties.MessageId, out var id) || id != MessageId(message)))
+            && (!Guid.TryParse(properties.MessageId, out var id) || id != messageId))
         {
             throw new ValidationException("Conflicting message identifier.");
         }
         if (properties.CorrelationId is not null
-            && (!Guid.TryParse(properties.CorrelationId, out var reportId) || reportId != ReportId(message)))
+            && (!Guid.TryParse(properties.CorrelationId, out var reportId) || reportId != businessId))
         {
             throw new ValidationException("Conflicting report identifier.");
         }

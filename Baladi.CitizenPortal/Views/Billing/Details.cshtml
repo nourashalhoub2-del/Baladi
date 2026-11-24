@@ -1,0 +1,25 @@
+@model Baladi.CitizenPortal.ViewModels.BillingDetailsViewModel
+@using Baladi.SharedContracts.Finance
+@{ ViewData["Title"] = "Charge details"; var c = Model.Charge; }
+<h1>Charge details</h1>
+<p class="alert alert-info">Simulated billing only. No real money is collected.</p>
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success">@success</div> }
+<dl class="row">
+    <dt class="col-sm-3">Reference</dt><dd class="col-sm-9">@c.Reference</dd>
+    <dt class="col-sm-3">Type / description</dt><dd class="col-sm-9">@c.Kind — @c.Description</dd>
+    <dt class="col-sm-3">Amount</dt><dd class="col-sm-9">@c.Currency @c.Amount.ToString("N2")</dd>
+    <dt class="col-sm-3">Due (UTC)</dt><dd class="col-sm-9">@c.DueAtUtc.ToString("yyyy-MM-dd HH:mm")</dd>
+    <dt class="col-sm-3">Confirmed status</dt><dd class="col-sm-9">@c.Status</dd>
+</dl>
+@if (c.PendingPaymentId.HasValue) { <p class="alert alert-warning">Payment confirmation is pending. Refresh this page before trying again.</p> }
+else if (c.Status == ChargeStatus.Unpaid) { <a asp-action="Pay" asp-route-id="@c.Id" class="btn btn-primary">Simulate payment</a> }
+<a asp-action="Index" class="btn btn-outline-secondary">All charges</a>
+<h2 class="h4 mt-4">Payment attempts and receipts</h2>
+@if (Model.Payments.Count == 0) { <p>No payment attempts.</p> }
+@foreach (var p in Model.Payments)
+{
+    <div class="card mb-2"><div class="card-body"><strong>@p.Outcome</strong> — @p.AttemptedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC
+        <p class="mb-1">@p.Reason</p><small>Simulation reference: @p.Id</small>
+        @if (p.Outcome == PaymentOutcome.Accepted) { <p class="mb-0">Demo receipt: @c.Currency @c.Amount.ToString("N2") for @c.Reference. Not an official municipal receipt.</p> }
+    </div></div>
+}

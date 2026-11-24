@@ -1,4 +1,5 @@
 using RabbitMQ.Client;
+using Baladi.SharedContracts.Finance;
 
 namespace Baladi.CitizenPortal.Messaging;
 
@@ -21,7 +22,10 @@ public static class RabbitMqReliabilityTopology
             (options.MunicipalityQueue, options.ReportCreatedRoutingKey),
             (options.MunicipalityQueue, options.ReportDetailsChangedRoutingKey),
             (options.MunicipalityQueue, options.ReportCancelledRoutingKey),
-            (options.CitizenQueue, options.CaseStatusChangedRoutingKey)
+            (options.CitizenQueue, options.CaseStatusChangedRoutingKey),
+            (FinanceRoutes.MunicipalQueue, FinanceRoutes.Account),
+            (FinanceRoutes.MunicipalQueue, FinanceRoutes.Payment),
+            (FinanceRoutes.CitizenQueue, FinanceRoutes.Charge)
         })
         {
             // Versioned retry topology leaves existing queues untouched. Omitting a forced routing

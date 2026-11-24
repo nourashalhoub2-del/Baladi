@@ -16,9 +16,34 @@ public class CitizenDbContext : IdentityDbContext<CitizenUser>
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
+    public DbSet<TaxCharge> TaxCharges => Set<TaxCharge>();
+    public DbSet<TaxPayment> TaxPayments => Set<TaxPayment>();
+    public DbSet<BillingAccount> BillingAccounts => Set<BillingAccount>();
+    public DbSet<FinanceInbox> FinanceInbox => Set<FinanceInbox>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        var account = modelBuilder.Entity<BillingAccount>();
+        account.Property(x => x.FullName).HasMaxLength(200).IsRequired();
+        account.Property(x => x.Email).HasMaxLength(256).IsRequired();
+        var charge = modelBuilder.Entity<TaxCharge>();
+        charge.Property(x => x.Reference).HasMaxLength(50).IsRequired();
+        charge.HasIndex(x => x.Reference).IsUnique();
+        charge.Property(x => x.Description).HasMaxLength(500).IsRequired();
+        charge.Property(x => x.Currency).HasMaxLength(3).IsRequired();
+        charge.Property(x => x.Amount).HasPrecision(18,2);
+        charge.HasOne<BillingAccount>().WithMany().HasForeignKey(x => x.BillingAccountId).OnDelete(DeleteBehavior.Restrict);
+        var payment = modelBuilder.Entity<TaxPayment>();
+        payment.Property(x => x.Reason).HasMaxLength(200);
+        payment.HasOne<TaxCharge>().WithMany().HasForeignKey(x => x.ChargeId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<FinanceInbox>().HasKey(x => x.MessageId);
+        account.Property(x => x.CitizenUserId).HasMaxLength(450).IsRequired();
+        account.HasIndex(x => x.CitizenUserId).IsUnique();
+        account.HasOne<CitizenUser>().WithMany().HasForeignKey(x => x.CitizenUserId).OnDelete(DeleteBehavior.Restrict);
+        charge.Property(x => x.LocalRevision).IsConcurrencyToken();
+
+
         var outbox = modelBuilder.Entity<OutboxMessage>();
         outbox.ToTable("OutboxMessages", table =>
         {

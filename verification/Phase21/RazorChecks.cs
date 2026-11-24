@@ -42,6 +42,16 @@ static class RazorChecks
             "Municipal details renders assignment, SLA and protected photo reference");
         html = await Render(municipal, "/Views/Cases/Index.cshtml", new List<MunicipalCase> { managedCase }, "Cases", "Index");
         check(html.Contains("overdueOnly") && html.Contains("BAL-RENDER"), "Case list renders filtering controls and cases");
+        var taxCharge = new TaxCharge { Id = Guid.NewGuid(), Reference = "BAL-TAX-RENDER", Description = "Demo fee", Amount = 25.50m,
+            Currency = "USD", Version = 1, DueAtUtc = DateTimeOffset.UtcNow.AddDays(1) };
+        html = await Render(municipal, "/Views/Taxes/Issue.cshtml", new IssueTaxChargeViewModel { SubmissionToken = "token" }, "Taxes", "Issue");
+        check(html.Contains("SubmissionToken") && html.Contains("BillingAccountId") && html.Contains("__RequestVerificationToken"),
+            "Tax issue Razor form renders citizen selection and protected token");
+        html = await Render(municipal, "/Views/Taxes/Index.cshtml", new MunicipalBillingIndexViewModel { Charges = [taxCharge] }, "Taxes", "Index");
+        check(html.Contains("BAL-TAX-RENDER") && html.Contains("LBP"), "Municipal tax list renders balances per currency");
+        html = await Render(municipal, "/Views/Taxes/Details.cshtml", new MunicipalChargeDetailsViewModel
+        { Charge = taxCharge, Citizen = new BillingAccount { FullName = "Test citizen" }, VoidForm = new VoidTaxChargeViewModel { ExpectedVersion = 1 } }, "Taxes", "Details");
+        check(html.Contains("VoidForm.ExpectedVersion") && html.Contains("VoidForm.Reason"), "Tax details renders version-protected void form");
         await using var citizen = Build(typeof(Baladi.CitizenPortal.Controllers.ReportsController).Assembly, "Baladi.CitizenPortal");
         html = await Render(citizen, "/Views/Reports/Create.cshtml", new Baladi.CitizenPortal.ViewModels.CreateReportViewModel(), "Reports", "Create");
         check(html.Contains("multipart/form-data") && html.Contains("name=\"Photo\""), "Citizen Razor form supports photo upload");
@@ -49,6 +59,17 @@ static class RazorChecks
         { ReportId = Guid.NewGuid(), CaseNumber = "BAL-RENDER", Category = "Pothole", Description = "Problem", Location = "Street",
             DepartmentName = "Roads", CrewName = "Road crew", PhotoContent = [1] }, "Reports", "Details");
         check(html.Contains("Road crew") && html.Contains("Photo attached to your report"), "Citizen details renders follow-up and photo reference");
+        html = await Render(citizen, "/Views/Billing/Index.cshtml", new Baladi.CitizenPortal.ViewModels.BillingIndexViewModel(), "Billing", "Index");
+        check(html.Contains("Activate billing profile"), "Citizen billing activation form renders");
+        var citizenCharge = new Baladi.CitizenPortal.Models.TaxCharge { Id = taxCharge.Id, Reference = taxCharge.Reference,
+            Description = "Demo fee", Amount = 25.50m, Currency = "USD" };
+        html = await Render(citizen, "/Views/Billing/Pay.cshtml", new Baladi.CitizenPortal.ViewModels.PayTaxViewModel
+        { Charge = citizenCharge, PaymentToken = "test-token" }, "Billing", "Pay");
+        check(html.Contains("PaymentToken") && html.Contains("Simulation") && !html.Contains("name=\"Amount\""),
+            "Simulation form renders token and outcome without a client-editable amount");
+        html = await Render(citizen, "/Views/Billing/Details.cshtml", new Baladi.CitizenPortal.ViewModels.BillingDetailsViewModel
+        { Charge = citizenCharge }, "Billing", "Details");
+        check(html.Contains("BAL-TAX-RENDER") && html.Contains("Simulate payment"), "Citizen charge details renders simulation action");
     }
     private static WebApplication Build(Assembly assembly, string folder)
     {

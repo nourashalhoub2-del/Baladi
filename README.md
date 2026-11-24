@@ -39,8 +39,8 @@ DbContexts, repositories and business services are scoped. RabbitMQ connection, 
 
 | Application | Local database | Tables it owns |
 | --- | --- | --- |
-| CitizenPortal | BaladiCitizenDB | Identity, Reports, OutboxMessages, EF migration history |
-| MunicipalityDesk | BaladiMunicipalityDB | Staff Identity, Cases, notes/history, Departments, Crews, OutboxMessages, EF migration history |
+| CitizenPortal | BaladiCitizenDB | Identity tables, Reports, BillingAccounts, TaxCharges, TaxPayments, FinanceInbox, OutboxMessages, EF migration history |
+| MunicipalityDesk | BaladiMunicipalityDB | Staff Identity tables, Cases, notes/history, Departments, Crews, BillingAccounts, TaxCharges, TaxPayments, FinanceInbox, OutboxMessages, EF migration history |
 
 ReportId identifies the same business report across both databases. That is data replication through events, not a shared table or cross-database relationship. Keep database names distinct when overriding configuration.
 
@@ -256,7 +256,7 @@ Check the matching Reports or Cases row in that same database. A non-null Publis
 
 The supplied core architecture checklist is implemented in source; runtime evidence and remaining manual checks are detailed in [the final review](verification/Task7C/ArchitectureReview.md). The original professor rubric is not present in this checkout, so requirements beyond the supplied list cannot be certified.
 
-The case module has four business contracts: ReportCreated, ReportDetailsChanged, ReportCancelled and CaseStatusChanged. The middle two are citizen change requests; only MunicipalityDesk assigns confirmed versions. Retry queues, DLQs and the outbox are infrastructure, not additional business contracts.
+The case module has four business contracts: ReportCreated, ReportDetailsChanged, ReportCancelled and CaseStatusChanged. Billing adds three more, bringing the current total to seven. The middle two are citizen change requests; only MunicipalityDesk assigns confirmed versions. Retry queues, DLQs and the outbox are infrastructure, not additional business contracts.
 
 Identity authentication, citizen ownership, staff roles, internal notes and case history are implemented. Remaining features include employee/department assignment, citizen feedback, attachments, notifications and municipal dashboards. Possible future contracts such as CaseAssigned and CitizenFeedbackSubmitted are proposals only; they are not implemented. Task7C adds documentation and verification, not these features.
 
@@ -291,9 +291,7 @@ Before the team relies on the repair, run the live round trip, simultaneous citi
 
 ### Main remaining modules
 
-Case management is implemented as described below. Main remaining modules:
-
-- Municipal taxes/fees and simulated payments.
+Case management and simulated taxes/fees are implemented as described below. Main remaining modules:
 
 1. Appointment requests with approval, rejection and rescheduling.
 2. Document/permit requests and supporting uploads.
@@ -335,3 +333,38 @@ Latest case-management verification: build passed with **0 warnings and 0 errors
 
 When Docker/SQL are available, verify the full photo and assignment round trip, citizen access isolation, two simultaneous staff edits, a staff update racing a citizen request, broker outage/recovery, retry/DLQ and SQL transaction rollback. No live service or database was changed for this module. Full SignalR, AI, dashboards/exports, payments, appointments and permits remain separate tasks.
 
+
+## Municipal taxes, fees and simulated payments
+
+### User workflow
+
+1. A signed-in citizen opens **Taxes & fees** (`/Billing`) and clicks **Activate billing profile**. The name/email are explicitly shared with the municipal billing desk through an outbox event. This works for both existing and newly registered citizens. Activation is one-time and does not create a second Identity account. Billing profile name/email are snapshots at activation; later Identity profile changes do not automatically update the billing directory in this version.
+2. Admin/Manager opens **Taxes & fees** (`/Taxes`) and **Issue charge**. Select an activated citizen, Tax or Fee, a description, amount, USD/LBP and a future due date/time in UTC. Staff can read the ledger and payment records; only Admin/Manager can issue or void charges.
+3. Citizen refreshes `/Billing` after synchronization to see the charge. Outstanding balances are displayed separately per currency, without conversion. Past-due unpaid charges are labelled overdue.
+4. **Simulate payment** offers Approved/Declined demo outcomes. No card fields, bank credentials, external payment provider or real money are involved. Full payment only; the amount and currency always come from the stored charge. A protected token binds the payment form to the citizen, charge and unique attempt.
+5. The local attempt remains Pending and the amount remains outstanding until MunicipalityDesk confirms a decision through RabbitMQ. Approved simulation marks the municipal charge Paid; declined simulation keeps it Unpaid and allows another attempt after confirmation. Citizen details show attempt outcomes and clearly labelled demo receipts.
+6. Admin/Manager may void an Unpaid charge with a reason. Issued charge details/amount/currency are immutable; correct them by voiding and issuing a replacement. Paid/voided charges and payment records are retained, not deleted. This module does not calculate statutory tax rates, recurring assessments, interest, refunds or partial payments.
+
+### Messages and storage
+
+| Contract | Direction | Routing key | Receiving queue |
+| --- | --- | --- | --- |
+| BillingAccountPublished | CitizenPortal -> MunicipalityDesk | billing.account.published | municipality.finance.queue |
+| TaxChargeChanged | MunicipalityDesk -> CitizenPortal | tax.charge.changed | citizen.finance.queue |
+| TaxPaymentSubmitted | CitizenPortal -> MunicipalityDesk | tax.payment.submitted | municipality.finance.queue |
+
+All use the configured topic exchange (`baladi.events` by default). `TaxChargeChanged` is the complete authoritative snapshot for issuance, voiding and payment decisions. It includes an optional PaymentId/outcome/reason. Finance events use `AggregateId` for the broker correlation ID (account ID for enrollment, charge ID otherwise); report events continue using ReportId. Stored publishers support both forms.
+
+Each app has its own BillingAccounts, TaxCharges, TaxPayments and FinanceInbox tables and uses its existing local OutboxMessages. Portal account ownership links only to the portal's local Identity user. The municipality receives only the billing directory fields it needs; it does not read CitizenDB. Separate finance work queues each have one finance dispatcher, plus durable versioned retry/DLQ topology using the existing reliable consumer machinery. Existing report queues/consumers remain in place.
+
+Issuance and payment forms have replay tokens; one portal charge can have only one pending attempt. MunicipalityDesk alone assigns the confirmed charge Version. Portal LocalRevision protects local payment submissions against incoming snapshots; municipal Version protects payment decisions against concurrent voids. A losing write rolls back through EF's SQL transaction and is retried by the consumer or reviewed by the user. Accepted/declined/rejected payment results, municipal charge state and the response outbox row are saved together. These SQL guarantees still require live integration testing below.
+
+Duplicates are detected through payment IDs and inbox receipts. Older snapshots cannot regress the charge, but their payment attempt outcome is still handled when appropriate. A payment arriving after a void/previous payment is explicitly Rejected; the returned snapshot clears the matching citizen pending flag. Retain financial records, response outboxes and inbox receipts for deduplication/audit; automated cleanup, reconciliation and DLQ replay are not included. No email/SMS messages are sent.
+
+### Database setup and checks
+
+Both projects include **AddMunicipalBilling** after AddCaseManagement. These migrations create new local tables, decimal(18,2) amounts, unique reference/ownership indexes and restricted local foreign keys. No existing application tables are deleted. Migrations were generated but **not applied**. When your SQL configuration is ready, use the latest `dotnet ef database update --project ...` commands in the case-management section; they apply all pending migrations. Run/restart both applications on the same version so all new queues and bindings are declared.
+
+Current local verification: solution/verification build passed with **0 warnings and 0 errors** and the expanded Phase21 executable passed **106 checks**. Billing checks cover profile publication, charge issuance/replays, citizen ownership, amount tampering, duplicate/pending payments, declined-payment retries, paid/void state protection, concurrent writes, dedicated dispatcher envelopes and Razor page rendering. Tests use separate EF InMemory stores, serialized contracts and doubles, not a live broker or SQL Server; they do not establish SQL atomic rollback, applied schema, broker confirmations, actual delayed retries or browser layout.
+
+When Docker and SQL Server are available, test the full enrollment -> charge -> declined payment -> retry -> accepted receipt round trip. Stop RabbitMQ after submitting a payment, verify the local attempt/outbox stay pending, restart it and verify one municipal payment decision and one citizen receipt. Test two simultaneous payment forms, payment/void races, two different citizen accounts, duplicate delivery, actual SQL rollback and finance retry/DLQ handling using labelled synthetic data. Inspect each app's own database and retain test messages/records. Live services were not started or modified during this implementation.
