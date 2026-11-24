@@ -54,6 +54,9 @@ public class ReportRepository : IReportRepository
             .Where(item => item.ReportId == message.ReportId && item.CaseNumber == message.CaseNumber
                 && item.Version == expectedVersion && item.Version < message.Version)
             .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Category, item => message.Category ?? item.Category)
+                .SetProperty(item => item.Description, item => message.Description ?? item.Description)
+                .SetProperty(item => item.Location, item => message.Location ?? item.Location)
                 .SetProperty(item => item.Status, message.Status)
                 .SetProperty(item => item.Version, message.Version)
                 .SetProperty(item => item.UpdatedAtUtc, (DateTimeOffset?)message.UpdatedAtUtc), cancellationToken);

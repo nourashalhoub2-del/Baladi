@@ -1,4 +1,8 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
+using Baladi.MunicipalityDesk.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using RabbitMQ.Client;
 using Baladi.CitizenPortal.Services;
 using Baladi.MunicipalityDesk.Data;
 using Baladi.MunicipalityDesk.Repositories;
@@ -71,7 +75,91 @@ Check(await caseService.ApplyReportCancelledAsync(cancel) == "Applied", "Cancell
 Check(caseRepo.Row.Status == ReportStatus.Cancelled && caseRepo.Row.Version == 2, "Case cancelled");
 Check(await caseService.ApplyReportCancelledAsync(cancel) == "Duplicate", "Duplicate cancel ignored");
 
-Console.WriteLine($"PASS: {passed} Phase 2.1 checks.");
+// Creation replay after edits must not compare mutable content with the original payload.
+Check(!await caseService.CreateFromReportAsync(new ReportCreated
+{
+    MessageId = Guid.NewGuid(), ReportId = reportId, CaseNumber = caseRepo.Row.CaseNumber,
+    Category = "Other", Description = "Original", Location = "Original",
+    CreatedAtUtc = caseRepo.Row.CreatedAtUtc
+}), "Creation redelivery after editing preserves existing case");
+
+// Simultaneous staff/citizen actions: the municipal state wins, with a response snapshot.
+caseRepo.Row.Status = ReportStatus.UnderReview;
+caseRepo.Row.Version = 3;
+var stale = new ReportDetailsChanged
+{
+    MessageId = Guid.NewGuid(), ReportId = reportId, CaseNumber = caseRepo.Row.CaseNumber,
+    Category = "Noise Complaint", Description = "Stale edit", Location = "Stale location",
+    Version = 3, UpdatedAtUtc = DateTimeOffset.UtcNow
+};
+Check(await caseService.ApplyReportDetailsChangedAsync(stale) == "Rejected", "Concurrent citizen edit rejected explicitly");
+Check(caseRepo.Row.Status == ReportStatus.UnderReview && caseRepo.Row.Version == 4,
+    "Rejected request preserves staff decision and advances municipal revision");
+var response = JsonSerializer.Deserialize<CaseStatusChanged>(
+    (await context.OutboxMessages.SingleAsync(x => x.MessageId == stale.MessageId)).Payload)!;
+Check(response.Category == "Pothole" && response.Status == ReportStatus.UnderReview && response.Version == 4,
+    "Conflict response contains authoritative content and status");
+var before = await context.OutboxMessages.CountAsync();
+Check(await caseService.ApplyReportDetailsChangedAsync(stale) == "Duplicate"
+    && caseRepo.Row.Version == 4 && await context.OutboxMessages.CountAsync() == before,
+    "Redelivery does not reapply a rejected request or generate another event");
+
+// A future request is explicitly rejected, not silently acknowledged as outdated.
+var future = new ReportCancelled
+{
+    MessageId = Guid.NewGuid(), ReportId = reportId, CaseNumber = caseRepo.Row.CaseNumber,
+    Version = 99, UpdatedAtUtc = DateTimeOffset.UtcNow
+};
+Check(await caseService.ApplyReportCancelledAsync(future) == "Rejected", "Out-of-order request returns a decision");
+Check(caseRepo.Row.Version == 5 && caseRepo.Row.Status == ReportStatus.UnderReview,
+    "Out-of-order cancellation cannot overwrite processing status");
+
+// All routing keys are dispatched by the single registered municipal consumer.
+var options = Options.Create(new RabbitMqOptions
+{
+    ReportCreatedRoutingKey = "report.created", ReportDetailsChangedRoutingKey = "report.details.changed",
+    ReportCancelledRoutingKey = "report.cancelled"
+});
+var services = new ServiceCollection().AddSingleton<ICaseService>(caseService).BuildServiceProvider();
+using var dispatcher = new MunicipalityEventsConsumer(null!, null!, options, services.GetRequiredService<IServiceScopeFactory>(),
+    NullLogger<MunicipalityEventsConsumer>.Instance);
+Check(await dispatcher.DispatchMessageAsync(JsonSerializer.SerializeToUtf8Bytes(stale),
+    options.Value.ReportDetailsChangedRoutingKey, new BasicProperties { Type = nameof(ReportDetailsChanged) }, services) == "Duplicate",
+    "Dispatcher routes edits to edit handler");
+Check(await dispatcher.DispatchMessageAsync(JsonSerializer.SerializeToUtf8Bytes(cancel),
+    options.Value.ReportCancelledRoutingKey, new BasicProperties { Type = nameof(ReportCancelled) }, services) == "Duplicate",
+    "Dispatcher routes cancellations to cancellation handler");
+Check(await dispatcher.DispatchMessageAsync(JsonSerializer.SerializeToUtf8Bytes(new ReportCreated
+{
+    MessageId = Guid.NewGuid(), ReportId = reportId, CaseNumber = caseRepo.Row.CaseNumber,
+    Category = "Other", Description = "Original", Location = "Original", CreatedAtUtc = caseRepo.Row.CreatedAtUtc
+}), options.Value.ReportCreatedRoutingKey, new BasicProperties { Type = nameof(ReportCreated) }, services) == "Duplicate",
+    "Dispatcher routes creation to creation handler");
+
+try
+{
+    await dispatcher.DispatchMessageAsync(JsonSerializer.SerializeToUtf8Bytes(stale),
+        options.Value.ReportDetailsChangedRoutingKey, new BasicProperties { Type = nameof(ReportCancelled) }, services);
+    Check(false, "Mismatched envelope rejected");
+}
+catch (ValidationException) { Check(true, "Mismatched envelope rejected"); }
+
+await CitizenSynchronizationChecks.Run(Check);
+var topologyChannel = System.Reflection.DispatchProxy.Create<IChannel, TopologyChannelDouble>();
+var topology = (TopologyChannelDouble)(object)topologyChannel;
+await RabbitMqReliabilityTopology.DeclareAsync(topologyChannel, new RabbitMqOptions
+{
+    ExchangeName = "events", MunicipalityQueue = "municipality.queue", CitizenQueue = "citizen.queue",
+    ReportCreatedRoutingKey = "created", ReportDetailsChangedRoutingKey = "edited",
+    ReportCancelledRoutingKey = "cancelled", CaseStatusChangedRoutingKey = "status"
+}, default);
+Check(topology.RetryDeclarations.Count == 4
+    && topology.RetryDeclarations.All(x => !x.ContainsKey("x-dead-letter-routing-key")),
+    "Shared retry queue preserves original routing key for every message type");
+Check(topology.RetryDeclarations.All(x => (string)x["x-dead-letter-exchange"]! == "events"),
+    "Retries return to original business exchange");
+
+Console.WriteLine($"PASS: {passed} Phase 2.1 checks (in-memory service verification, no live broker/SQL).");
 
 sealed class Phase21CaseRepository : ICaseRepository
 {
@@ -133,5 +221,12 @@ sealed class Phase21CaseRepository : ICaseRepository
         throw new NotSupportedException();
     public Task<int> SaveChangesAsync(CancellationToken ct = default) => Task.FromResult(1);
     public Task<bool> TryUpdateStatusAsync(Guid id, long version, ReportStatus status, DateTimeOffset time,
-        CancellationToken ct = default) => throw new NotSupportedException();
+        CancellationToken ct = default)
+    {
+        if (id != Row.ReportId || Row.Version != version) return Task.FromResult(false);
+        Row.Status = status;
+        Row.Version++;
+        Row.UpdatedAtUtc = time;
+        return Task.FromResult(true);
+    }
 }

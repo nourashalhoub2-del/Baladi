@@ -177,8 +177,8 @@ ReportCreated carries CaseNumber, Category, Description, Location and CreatedAtU
 
 | Destination | Retry exchange / queue | Dead-letter exchange / queue |
 | --- | --- | --- |
-| MunicipalityDesk | baladi.events.retry / municipality.cases.retry.queue | baladi.events.deadletter / municipality.cases.dlq |
-| CitizenPortal | baladi.events.retry / citizen.updates.retry.queue | baladi.events.deadletter / citizen.updates.dlq |
+| MunicipalityDesk | baladi.events.retry.v2 / municipality.cases.retry.v2.queue | baladi.events.deadletter / municipality.cases.dlq |
+| CitizenPortal | baladi.events.retry.v2 / citizen.updates.retry.v2.queue | baladi.events.deadletter / citizen.updates.dlq |
 
 Retry/dead-letter exchanges are direct and reuse each message's routing key. Retry/DLQ transfers are infrastructure operations, **not extra business message types**.
 
@@ -256,6 +256,38 @@ Check the matching Reports or Cases row in that same database. A non-null Publis
 
 The supplied core architecture checklist is implemented in source; runtime evidence and remaining manual checks are detailed in [the final review](verification/Task7C/ArchitectureReview.md). The original professor rubric is not present in this checkout, so requirements beyond the supplied list cannot be certified.
 
-The suggested minimum of **four business message types is unfinished: two of four exist**. At least two additional business events belong to the next phase. Retry queues, DLQs and the outbox do not count as additional business message types.
+Four business message types exist: ReportCreated, ReportDetailsChanged, ReportCancelled and CaseStatusChanged. Retry queues, DLQs and the outbox do not count as additional business message types.
 
-Potential future municipal features include employee/department assignment, citizen feedback, attachments, notifications, authenticated roles, an audit history and municipal dashboards. Possible future contracts such as CaseAssigned and CitizenFeedbackSubmitted are proposals only; they are not implemented. Task7C adds documentation and verification, not these features.
+Potential future municipal features include employee/department assignment, citizen feedback, attachments, notifications and municipal dashboards. Possible future contracts such as CaseAssigned and CitizenFeedbackSubmitted are proposals only; they are not implemented. Task7C adds documentation and verification, not these features.
+
+
+## Synchronization repair (current behavior)
+
+This section supersedes older Phase 1/Task7C descriptions of edit/cancel synchronization above.
+
+- MunicipalityDesk registers one `MunicipalityEventsConsumer` for its shared work queue. It dispatches by routing key, then checks the typed message envelope. The three older typed consumers remain available for isolated historical checks but are not registered as hosted consumers.
+- Citizen edits and cancellations enqueue requests without changing the portal's confirmed data or version. The existing request `Version` means requested next revision (expected municipality revision + 1). Ownership and local eligibility checks still apply.
+- MunicipalityDesk is the sole version authority after report creation. It conditionally accepts a request only at the expected version while Submitted. Both accepted and rejected requests advance the municipal revision and emit a complete `CaseStatusChanged` snapshot, atomically with history/outbox writes. Staff updates also emit full snapshots. A stale/future request gets an explicit decision rather than being silently discarded; the citizen may retry after reviewing confirmed data.
+- The response uses the incoming request's MessageId. A persisted municipal outbox response is the durable duplicate receipt, so keep those rows (or migrate receipts to an inbox before adding cleanup). Concurrent processing uses conditional SQL updates; a failed compare retries against fresh state. A request arriving before creation gets bounded retries, then retained DLQ handling if creation is still absent.
+- CitizenPortal applies newer authoritative snapshots, including content, and ignores older versions. The details screen shows confirmed state, with guidance to refresh. Request rejection is recorded in municipal case history; a dedicated citizen request-outcome notification is a future UX enhancement.
+- Replayed creation messages compare stable case identity and creation time, not content that may have been edited later.
+- Both apps use `baladi.events.retry.v2` with `municipality.cases.retry.v2.queue` and `citizen.updates.retry.v2.queue`. Retry queues omit `x-dead-letter-routing-key`, preserving original routing keys. This also avoids incompatible redeclarations of the old shared retry queue. Work queues and DLQs keep their names; no existing queue is deleted or purged.
+
+### Upgrade and verification
+
+Deploy/restart both applications together; do not run old and new municipal consumers against the same queue. No database schema migration is required by this repair. Previously queued edit/cancel messages may have been produced after optimistic local mutations by the old portal: inspect pending outboxes, legacy retry queues and DLQs, and reconcile affected reports before upgrading a populated deployment. Do not bulk replay or purge old failures. New versioned retry queues do not automatically migrate legacy retry contents. These changes do not repair pre-existing divergent records automatically.
+
+Run the focused verification with:
+
+```powershell
+dotnet restore verification/Phase21/Phase21.Verification.csproj
+dotnet build verification/Phase21/Phase21.Verification.csproj --no-restore -m:1
+dotnet verification/Phase21/bin/Debug/net8.0/Phase21.Verification.dll
+```
+
+Latest local result: build succeeded with 0 warnings and 0 errors; all 29 focused checks passed. The suite uses EF InMemory and repository/channel doubles. It checks routing/envelope validation, accepted edits/cancellation, duplicate receipts, stale/future requests, authoritative response content, no optimistic citizen mutation, late responses and retry declaration arguments. It does not prove SQL transaction rollback, SQL compare-and-swap concurrency, broker delivery or publisher confirmations. Historical scripts and counts above describe prior code and are not fresh evidence for this repair.
+
+Before the team relies on the repair, run the live round trip, simultaneous citizen/staff actions, duplicate delivery, broker outage/recovery and retry/DLQ checks against labelled synthetic data. No live databases or broker settings were changed as part of this source repair.
+
+
+Next modules: full case management, taxes/fees, appointments, permits, SignalR, dashboards/exports and AI.

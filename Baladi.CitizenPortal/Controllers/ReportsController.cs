@@ -165,7 +165,7 @@ public class ReportsController : Controller
         {
             var result = await _reportService.UpdateAsync(citizenUserId, model, cancellationToken);
             TempData["SuccessMessage"] =
-                $"Report {result.Report.CaseNumber} was updated. Synchronization with the municipality is pending.";
+                $"Report {result.Report.CaseNumber} edit was requested. Confirmed details will appear after municipality synchronization. A request based on an older case version may be rejected.";
             return RedirectToAction(nameof(Details), new { id = result.Report.ReportId });
         }
         catch (ValidationException exception)
@@ -200,7 +200,7 @@ public class ReportsController : Controller
         {
             var result = await _reportService.CancelAsync(citizenUserId, id, expectedVersion, cancellationToken);
             TempData["SuccessMessage"] =
-                $"Report {result.Report.CaseNumber} was canceled. The municipality will be notified automatically.";
+                $"Report {result.Report.CaseNumber} cancellation was requested. The status changes only after municipality confirmation; a request may be rejected if processing has started.";
             return RedirectToAction(nameof(Details), new { id });
         }
         catch (ValidationException exception)

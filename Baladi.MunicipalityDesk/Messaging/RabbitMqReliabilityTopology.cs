@@ -4,10 +4,10 @@ namespace Baladi.MunicipalityDesk.Messaging;
 
 public static class RabbitMqReliabilityTopology
 {
-    public static string RetryExchange(string eventsExchange) => eventsExchange + ".retry";
+    public static string RetryExchange(string eventsExchange) => eventsExchange + ".retry.v2";
     public static string DeadLetterExchange(string eventsExchange) => eventsExchange + ".deadletter";
     private static string Stem(string queue) => queue.EndsWith(".queue", StringComparison.Ordinal) ? queue[..^6] : queue;
-    public static string RetryQueue(string queue) => Stem(queue) + ".retry.queue";
+    public static string RetryQueue(string queue) => Stem(queue) + ".retry.v2.queue";
     public static string DeadLetterQueue(string queue) => Stem(queue) + ".dlq";
 
     public static async Task DeclareAsync(IChannel channel, RabbitMqOptions options, CancellationToken cancellationToken)
@@ -24,14 +24,14 @@ public static class RabbitMqReliabilityTopology
             (options.CitizenQueue, options.CaseStatusChangedRoutingKey)
         })
         {
-            // Only NEW retry queues get arguments. Existing work queues remain completely unchanged.
+            // Versioned retry topology leaves existing queues untouched. Omitting a forced routing
+            // key preserves each message's original key when the shared retry queue expires it.
             // Quorum at-least-once dead-lettering confirms the TTL transfer back to the work queue.
             var retryArguments = new Dictionary<string, object?>
             {
                 ["x-queue-type"] = "quorum",
                 ["x-message-ttl"] = ConsumerFailurePolicy.RetryDelayMilliseconds,
                 ["x-dead-letter-exchange"] = options.ExchangeName,
-                ["x-dead-letter-routing-key"] = key,
                 ["x-dead-letter-strategy"] = "at-least-once",
                 ["x-overflow"] = "reject-publish"
             };

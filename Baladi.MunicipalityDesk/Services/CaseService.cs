@@ -84,11 +84,7 @@ public class CaseService : ICaseService
         existing.Status = newStatus;
         existing.Version = expectedVersion + 1;
         existing.UpdatedAtUtc = updatedAtUtc;
-        var message = new CaseStatusChanged
-        {
-            MessageId = Guid.NewGuid(), ReportId = existing.ReportId, CaseNumber = existing.CaseNumber,
-            Status = existing.Status, Version = existing.Version, UpdatedAtUtc = updatedAtUtc
-        };
+        var message = CaseSnapshot.Create(existing, Guid.NewGuid());
 
         _context.OutboxMessages.Add(new OutboxMessage
         {
@@ -167,114 +163,77 @@ public class CaseService : ICaseService
         return _repository.GetByReportIdAsync(reportId, cancellationToken);
     }
 
-    public async Task<string> ApplyReportDetailsChangedAsync(ReportDetailsChanged message,
+    public Task<string> ApplyReportDetailsChangedAsync(ReportDetailsChanged message,
         CancellationToken cancellationToken = default)
     {
         ValidateDetailsMessage(message);
-        var existing = await _repository.GetByReportIdAsync(message.ReportId, cancellationToken)
-            ?? throw new KeyNotFoundException($"Case {message.ReportId} is missing.");
-        if (existing.CaseNumber != message.CaseNumber)
-        {
-            throw new ValidationException("Case number does not match.");
-        }
-
-        if (message.Version <= existing.Version)
-        {
-            if (message.Version == existing.Version
-                && existing.Category == message.Category
-                && existing.Description == message.Description
-                && existing.Location == message.Location
-                && existing.UpdatedAtUtc == message.UpdatedAtUtc)
-            {
-                return "Duplicate";
-            }
-
-            if (message.Version < existing.Version)
-            {
-                return "Outdated";
-            }
-
-            throw new ValidationException("Conflicting ReportDetailsChanged for the same case version.");
-        }
-
-        var expectedVersion = message.Version - 1;
-        if (existing.Version != expectedVersion)
-        {
-            return "Outdated";
-        }
-
-        if (existing.Status != ReportStatus.Submitted)
-        {
-            throw new ValidationException("Citizen details cannot change after municipal processing started.");
-        }
-
-        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-        if (!await _repository.TryApplyCitizenDetailsAsync(message.ReportId, expectedVersion,
-                message.Category, message.Description, message.Location, message.Version, message.UpdatedAtUtc,
-                cancellationToken))
-        {
-            return "Outdated";
-        }
-
-        await _history.RecordAsync(message.ReportId, CaseHistoryEventTypes.DetailsChangedByCitizen,
-            null, message.Category, null, null, "Citizen updated report details", message.UpdatedAtUtc,
-            cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return "Applied";
+        return ApplyCitizenRequestAsync(message.MessageId, message.ReportId, message.CaseNumber,
+            message.Version - 1, message, cancellationToken);
     }
 
-    public async Task<string> ApplyReportCancelledAsync(ReportCancelled message,
+    public Task<string> ApplyReportCancelledAsync(ReportCancelled message,
         CancellationToken cancellationToken = default)
     {
         ValidateCancelledMessage(message);
-        var existing = await _repository.GetByReportIdAsync(message.ReportId, cancellationToken)
-            ?? throw new KeyNotFoundException($"Case {message.ReportId} is missing.");
-        if (existing.CaseNumber != message.CaseNumber)
-        {
-            throw new ValidationException("Case number does not match.");
-        }
+        return ApplyCitizenRequestAsync(message.MessageId, message.ReportId, message.CaseNumber,
+            message.Version - 1, null, cancellationToken);
+    }
 
-        if (existing.Status == ReportStatus.Cancelled && existing.Version == message.Version
-            && existing.UpdatedAtUtc == message.UpdatedAtUtc)
-        {
+    private async Task<string> ApplyCitizenRequestAsync(Guid requestId, Guid reportId, string caseNumber,
+        long expectedVersion, ReportDetailsChanged? details, CancellationToken token)
+    {
+        // Response identity also acts as the durable inbox receipt. Retain these rows for deduplication.
+        if (await _context.OutboxMessages.AnyAsync(x => x.MessageId == requestId, token))
             return "Duplicate";
-        }
 
-        if (message.Version <= existing.Version)
+        var current = await _repository.GetByReportIdAsync(reportId, token)
+            ?? throw new InvalidOperationException("Creation has not arrived yet; retry the request.");
+        if (current.CaseNumber != caseNumber)
+            throw new ValidationException("Case number does not match.");
+        if (current.Version == long.MaxValue)
+            throw new ValidationException("Case version exhausted.");
+
+        // Municipality alone assigns committed versions. A stale request gets a fresh snapshot,
+        // even when rejected, so both applications converge after simultaneous user actions.
+        var accepted = current.Version == expectedVersion && current.Status == ReportStatus.Submitted;
+        var version = current.Version + 1;
+        var now = DateTimeOffset.UtcNow;
+        if (current.UpdatedAtUtc is { } previous && now < previous) now = previous;
+        var nextStatus = accepted && details is null ? ReportStatus.Cancelled : current.Status;
+        await using var transaction = await _context.Database.BeginTransactionAsync(token);
+        bool saved;
+        if (accepted && details is not null)
+            saved = await _repository.TryApplyCitizenDetailsAsync(reportId, current.Version, details.Category,
+                details.Description, details.Location, version, now, token);
+        else if (accepted)
+            saved = await _repository.TryApplyCitizenCancellationAsync(reportId, current.Version, version, now, token);
+        else
+            saved = await _repository.TryUpdateStatusAsync(reportId, current.Version, current.Status, now, token);
+        if (!saved)
+            throw new DbUpdateConcurrencyException("Case changed while processing request; retry.");
+
+        var previousStatus = current.Status;
+        if (accepted && details is not null)
         {
-            if (message.Version < existing.Version)
-            {
-                return "Outdated";
-            }
-
-            throw new ValidationException("Conflicting ReportCancelled for the same case version.");
+            current.Category = details.Category; current.Description = details.Description; current.Location = details.Location;
         }
-
-        var expectedVersion = message.Version - 1;
-        if (existing.Version != expectedVersion)
+        current.Status = nextStatus; current.Version = version; current.UpdatedAtUtc = now;
+        var response = CaseSnapshot.Create(current, requestId);
+        _context.OutboxMessages.Add(new OutboxMessage
         {
-            return "Outdated";
-        }
-
-        if (existing.Status != ReportStatus.Submitted)
-        {
-            throw new ValidationException("Citizen cannot cancel after municipal processing started.");
-        }
-
-        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-        if (!await _repository.TryApplyCitizenCancellationAsync(message.ReportId, expectedVersion, message.Version,
-                message.UpdatedAtUtc, cancellationToken))
-        {
-            return "Outdated";
-        }
-
-        await _history.RecordAsync(message.ReportId, CaseHistoryEventTypes.CancelledByCitizen,
-            ReportStatus.Submitted.ToString(), ReportStatus.Cancelled.ToString(), null, null,
-            "Citizen canceled the report", message.UpdatedAtUtc, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return "Applied";
+            MessageId = requestId, MessageType = nameof(CaseStatusChanged),
+            RoutingKey = _options.CaseStatusChangedRoutingKey,
+            Payload = JsonSerializer.Serialize(response), CreatedAtUtc = now
+        });
+        await _history.RecordAsync(reportId,
+            accepted ? (details is null ? CaseHistoryEventTypes.CancelledByCitizen : CaseHistoryEventTypes.DetailsChangedByCitizen)
+                : "CitizenRequestRejected",
+            previousStatus.ToString(), nextStatus.ToString(), null, null,
+            accepted ? "Citizen request accepted" : "Citizen request rejected: case changed or processing already started",
+            now, token);
+        await _context.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return accepted ? "Applied" : "Rejected";
     }
 
     private static void ValidateDetailsMessage(ReportDetailsChanged message)
@@ -346,9 +305,6 @@ public class CaseService : ICaseService
     private static void EnsureSameReport(MunicipalCase existing, ReportCreated message)
     {
         if (existing.CaseNumber != message.CaseNumber
-            || existing.Category != message.Category
-            || existing.Description != message.Description
-            || existing.Location != message.Location
             || existing.CreatedAtUtc != message.CreatedAtUtc)
         {
             throw new ValidationException(

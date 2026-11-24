@@ -184,14 +184,6 @@ public class ReportService : IReportService
         var newVersion = model.ExpectedVersion + 1;
 
         await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-        if (!await _repository.TryUpdateDetailsForCitizenAsync(
-                model.ReportId, citizenUserId, model.ExpectedVersion, category, description, location,
-                updatedAtUtc, cancellationToken))
-        {
-            throw new DbUpdateConcurrencyException(
-                "This report was updated elsewhere. Reload the page and try again.");
-        }
-
         var message = new ReportDetailsChanged
         {
             MessageId = Guid.NewGuid(),
@@ -215,12 +207,7 @@ public class ReportService : IReportService
         await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        existing.Category = category;
-        existing.Description = description;
-        existing.Location = location;
-        existing.Version = newVersion;
-        existing.UpdatedAtUtc = updatedAtUtc;
-        _logger.LogInformation("Report {ReportId} details updated to version {Version}; outbox {MessageId} pending.",
+        _logger.LogInformation("Report {ReportId} edit requested against next version {Version}; outbox {MessageId} pending.",
             existing.ReportId, newVersion, message.MessageId);
         return new UpdateReportResult { Report = existing, MessageId = message.MessageId };
     }
@@ -250,13 +237,6 @@ public class ReportService : IReportService
         var newVersion = expectedVersion + 1;
 
         await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-        if (!await _repository.TryCancelForCitizenAsync(reportId, citizenUserId, expectedVersion, updatedAtUtc,
-                cancellationToken))
-        {
-            throw new DbUpdateConcurrencyException(
-                "This report was updated elsewhere. Reload the page and try again.");
-        }
-
         var message = new ReportCancelled
         {
             MessageId = Guid.NewGuid(),
@@ -277,10 +257,7 @@ public class ReportService : IReportService
         await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        existing.Status = ReportStatus.Cancelled;
-        existing.Version = newVersion;
-        existing.UpdatedAtUtc = updatedAtUtc;
-        _logger.LogInformation("Report {ReportId} canceled at version {Version}; outbox {MessageId} pending.",
+        _logger.LogInformation("Report {ReportId} cancellation requested against next version {Version}; outbox {MessageId} pending.",
             reportId, newVersion, message.MessageId);
         return new CancelReportResult { Report = existing, MessageId = message.MessageId };
     }

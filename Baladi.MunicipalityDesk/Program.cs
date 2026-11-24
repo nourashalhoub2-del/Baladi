@@ -51,9 +51,7 @@ builder.Services.AddSingleton<RabbitMqConnection>();
 builder.Services.AddSingleton<RabbitMqTopology>();
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
-builder.Services.AddHostedService<ReportCreatedConsumer>();
-builder.Services.AddHostedService<ReportDetailsChangedConsumer>();
-builder.Services.AddHostedService<ReportCancelledConsumer>();
+builder.Services.AddHostedService<MunicipalityEventsConsumer>();
 
 var connectionString = builder.Configuration.GetConnectionString("MunicipalityConnection")
     ?? throw new InvalidOperationException("Connection string 'MunicipalityConnection' was not found.");
