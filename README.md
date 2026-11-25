@@ -256,7 +256,7 @@ Check the matching Reports or Cases row in that same database. A non-null Publis
 
 The supplied core architecture checklist is implemented in source; runtime evidence and remaining manual checks are detailed in [the final review](verification/Task7C/ArchitectureReview.md). The original professor rubric is not present in this checkout, so requirements beyond the supplied list cannot be certified.
 
-The case module has four business contracts: ReportCreated, ReportDetailsChanged, ReportCancelled and CaseStatusChanged. Billing adds three more, bringing the current total to seven. The middle two are citizen change requests; only MunicipalityDesk assigns confirmed versions. Retry queues, DLQs and the outbox are infrastructure, not additional business contracts.
+The case module has four business contracts: ReportCreated, ReportDetailsChanged, ReportCancelled and CaseStatusChanged. Billing adds three more and appointments add two, bringing the current total to nine. The middle two are citizen change requests; only MunicipalityDesk assigns confirmed versions. Retry queues, DLQs and the outbox are infrastructure, not additional business contracts.
 
 Identity authentication, citizen ownership, staff roles, internal notes and case history are implemented. Remaining features include employee/department assignment, citizen feedback, attachments, notifications and municipal dashboards. Possible future contracts such as CaseAssigned and CitizenFeedbackSubmitted are proposals only; they are not implemented. Task7C adds documentation and verification, not these features.
 
@@ -291,14 +291,13 @@ Before the team relies on the repair, run the live round trip, simultaneous citi
 
 ### Main remaining modules
 
-Case management and simulated taxes/fees are implemented as described below. Main remaining modules:
+Case management, simulated taxes/fees, appointment workflows and SignalR alert banners are implemented as described below. Main remaining modules:
 
-1. Appointment requests with approval, rejection and rescheduling.
-2. Document/permit requests and supporting uploads.
-3. SignalR notifications, including explicit outcomes for asynchronous citizen requests.
-4. Dashboard charts, statistics and PDF/Excel exports (including aggregate SLA reporting).
-5. External AI API for suggested complaint classification/department, reviewed by staff.
-6. Remaining entity CRUD, interface polish, security/integration checks, updated documentation and final demo.
+1. Document/permit requests and supporting uploads.
+2. Dashboard charts, statistics and PDF/Excel exports (including aggregate SLA reporting).
+3. External AI API for suggested complaint classification/department, reviewed by staff.
+4. Extend live alert banners with automatic row updates and durable notification history if needed.
+5. Remaining entity CRUD, interface polish, security/integration checks, updated documentation and final demo.
 
 
 ## Case management module
@@ -377,3 +376,43 @@ Both applications expose an authenticated `/updates` SignalR hub. Municipal conn
 A local JavaScript client uses SignalR JSON over WebSockets, with negotiation, fragmented-frame handling, ping replies and reconnect. No CDN or browser library download is needed. A live banner tells users an update is available without overwriting a draft form. Confirmed records are displayed when the user refreshes; automatic row replacement is not included. Alerts are best effort and not stored: reconnect/disconnected periods can miss hints, while all authoritative data remains in SQL and the existing Outbox/RabbitMQ path. WebSocket support is required; long-polling fallback is not implemented.
 
 Run `node verification/Phase21/live-updates.test.cjs` for browser-client behavior checks. Live authenticated hub delivery, ownership isolation and broker-driven updates still require integration testing when SQL/RabbitMQ are available. No database migration is needed for this module.
+
+
+## Municipal appointments
+
+### Citizen and staff flow
+
+- Citizens open **Appointments** (`/Appointments`), request a visit with a short purpose and preferred UTC time, and track their own requests/details. The request includes the signed-in account's name/email, read server-side. Billing activation is not required. A request is not a confirmed booking until a municipal decision arrives.
+- Visits are fixed **30-minute slots**, beginning on the hour or half-hour, in the next 365 days. All screens explicitly use UTC. Browser `datetime-local` fields are interpreted as UTC, not converted from local time.
+- Admin/Manager/Staff users review requests in MunicipalityDesk. **Approve** reserves the original preferred time with an available municipal employee. **Reschedule** sets a new future slot/employee. **Reject** releases any reservation. A citizen-visible note/instructions is required for each decision. Expired preferred times cannot be approved; they can be rescheduled or rejected. Rejected requests cannot reopen; citizens may submit a new request.
+- Staff choices are limited to municipal-role accounts that are not currently locked out. Staff can manage appointments for other municipal employees. Department-specific permissions, configurable office hours/holidays, variable visit duration, citizen cancellation/editing and calendar integration are outside this module. Latest decision, decision-maker ID and timestamp are stored; a full appointment decision-history log is not yet included.
+- A filtered **unique employee + scheduled UTC slot index** protects simultaneous requests from reserving the same slot. The service also checks for conflicts to return a helpful message. Uniform aligned 30-minute slots make unique-slot protection sufficient for overlap prevention within this module; it does not coordinate with case-management crew visits or external calendars.
+
+### Communication and consistency
+
+| Contract | Direction | Routing key | Receiving queue |
+| --- | --- | --- | --- |
+| AppointmentRequested | CitizenPortal -> MunicipalityDesk | appointment.requested | municipality.appointments.queue |
+| AppointmentChanged | MunicipalityDesk -> CitizenPortal | appointment.changed | citizen.appointments.queue |
+
+Both use the configured topic exchange, existing transactional local Outboxes, manual-ack reliable consumers and delayed retry/DLQ handling. Each appointment queue has one typed consumer. The publishers use AggregateId as the correlation ID. No app calls the other app or reads the other's database. Portal ownership links only to its own Identity user; the municipal app receives name/email snapshots, not portal credentials or Identity tables.
+
+Protected form tokens bind replayed citizen submissions to one appointment ID/owner. Duplicate request deliveries compare original immutable details and never reset progress. MunicipalityDesk controls confirmed Version values. Optimistic concurrency rejects stale staff forms and simultaneous decisions. State changes/reservations and decision outbox rows are saved in one EF SaveChanges transaction. The portal applies newer decision snapshots, ignores older versions and rejects conflicting same-version content. Requests delayed beyond their preferred time are retained for review rather than discarded.
+
+After consumers save an update, existing SignalR hints alert municipal staff or the specific appointment owner. Citizens refresh to see confirmed state, as with existing alert banners. Alerts remain best effort; the appointment state and pending messages remain durable independently.
+
+### Setup and verification
+
+Both applications include additive **AddMunicipalAppointments** migrations creating their own Appointments table and local constraints. Migrations are generated but **not applied**. When your local SQL setup is ready:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet ef database update --project Baladi.CitizenPortal
+dotnet ef database update --project Baladi.MunicipalityDesk
+```
+
+Restart both apps on the same version so the appointment queues/retry bindings are declared. As a citizen submit a labelled synthetic request for tomorrow on a half-hour boundary. As staff approve it with an employee, refresh citizen details, reschedule it, then reject it and verify that the slot is released. Try a second request for the same employee/slot, two stale staff forms, a different citizen's details URL, and broker outage/recovery.
+
+Focused local result: both apps/Phase21 verification build with **0 warnings/errors**; **146 checks pass** across the accumulated modules, including appointment ownership/tokens, approve/reschedule/reject round trips, expired delivery, duplicates, stale/concurrent writes, conflict checks, envelope validation, model unique-index metadata and Razor rendering. EF InMemory does not enforce SQL filtered unique indexes or prove SQL transaction rollback: real simultaneous different-request booking, SQL constraints/atomicity, authenticated hub delivery and RabbitMQ outage/retry behavior still require live integration testing. No live database or queue was modified during implementation.
+
+The two applications now use distinct Identity cookie names so signing into the municipal website does not overwrite the citizen login on the same localhost browser. Existing sessions may need to sign in again after this upgrade.

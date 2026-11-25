@@ -1,0 +1,18 @@
+@model IReadOnlyList<Baladi.MunicipalityDesk.Models.MunicipalAppointment>
+@using Baladi.SharedContracts.Appointments
+@{ ViewData["Title"] = "Municipal appointments"; }
+<h1>Municipal appointments</h1>
+<p>Each confirmed visit reserves a 30-minute slot for one employee. All times are UTC.</p>
+<form method="get" class="d-flex gap-2 mb-3"><label for="status" class="form-label">Status</label>
+<select id="status" name="status" class="form-select w-auto"><option value="">All</option>
+@foreach (var s in Enum.GetValues<AppointmentStatus>()) { <option value="@s" selected="@(Context.Request.Query["status"] == s.ToString())">@s</option> }
+</select><button type="submit" class="btn btn-outline-primary">Filter</button><a asp-action="Index">Clear</a></form>
+@if (Model.Count == 0) { <p>No matching requests.</p> }
+<div class="table-responsive"><table class="table"><thead><tr><th>Reference / citizen</th><th>Purpose</th><th>Preferred (UTC)</th><th>Confirmed visit / employee</th><th>Status</th><th></th></tr></thead><tbody>
+@foreach (var item in Model)
+{
+    <tr><td>@item.Reference<br />@item.FullName</td><td>@item.Purpose</td><td>@item.PreferredAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+    <td>@(item.ScheduledAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not scheduled")<br />@item.AssignedStaffName</td><td>@item.Status</td>
+    <td><a asp-action="Details" asp-route-id="@item.Id">Review</a></td></tr>
+}
+</tbody></table></div>

@@ -21,9 +21,25 @@ public class CitizenDbContext : IdentityDbContext<CitizenUser>
     public DbSet<BillingAccount> BillingAccounts => Set<BillingAccount>();
     public DbSet<FinanceInbox> FinanceInbox => Set<FinanceInbox>();
 
+    public DbSet<MunicipalAppointment> Appointments => Set<MunicipalAppointment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        var appointment = modelBuilder.Entity<MunicipalAppointment>();
+        appointment.Property(x => x.Reference).HasMaxLength(50).IsRequired();
+        appointment.HasIndex(x => x.Reference).IsUnique();
+        appointment.Property(x => x.FullName).HasMaxLength(200).IsRequired();
+        appointment.Property(x => x.Email).HasMaxLength(256).IsRequired();
+        appointment.Property(x => x.Purpose).HasMaxLength(500).IsRequired();
+        appointment.Property(x => x.DecisionNote).HasMaxLength(500);
+        appointment.Property(x => x.AssignedStaffName).HasMaxLength(200);
+        appointment.Property(x => x.Version).IsConcurrencyToken();
+        appointment.Property(x => x.CitizenUserId).HasMaxLength(450).IsRequired();
+        appointment.HasIndex(x => x.CitizenUserId);
+        appointment.HasOne<CitizenUser>().WithMany().HasForeignKey(x => x.CitizenUserId).OnDelete(DeleteBehavior.Restrict);
+
         var account = modelBuilder.Entity<BillingAccount>();
         account.Property(x => x.FullName).HasMaxLength(200).IsRequired();
         account.Property(x => x.Email).HasMaxLength(256).IsRequired();

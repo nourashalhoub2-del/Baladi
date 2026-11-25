@@ -1,0 +1,19 @@
+@model Baladi.MunicipalityDesk.ViewModels.DecideAppointmentViewModel
+@using Baladi.SharedContracts.Appointments
+@{ ViewData["Title"] = "Review appointment"; }
+<h1>Review appointment @Model.Appointment?.Reference</h1>
+<p>@Model.Appointment?.FullName — @Model.Appointment?.Purpose</p>
+<p>Preferred visit: @Model.Appointment?.PreferredAtUtc.ToString("yyyy-MM-dd HH:mm") UTC. Visits last 30 minutes.</p>
+<form asp-action="Decide" asp-route-id="@Model.Appointment?.Id" method="post" class="col-lg-7">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input asp-for="ExpectedVersion" type="hidden" />
+    <div class="mb-3"><label asp-for="Decision" class="form-label"></label><select asp-for="Decision" asp-items="Html.GetEnumSelectList<AppointmentDecision>()" class="form-select"></select></div>
+    <div class="mb-3"><label asp-for="AssignedStaffId" class="form-label">Municipal employee</label><select asp-for="AssignedStaffId" asp-items="Model.Employees" class="form-select"><option value="">Select employee</option></select></div>
+    <div class="mb-3"><label asp-for="ScheduledAtUtc" class="form-label"></label><input asp-for="ScheduledAtUtc" type="datetime-local" step="1800" class="form-control" />
+        <div class="form-text">Approve uses the citizen's original preferred time. Reschedule uses this new time. Reject releases the slot and does not require an employee/time.</div></div>
+    <div class="mb-3"><label asp-for="Note" class="form-label">Instructions or reason (shared with citizen)</label><textarea asp-for="Note" rows="3" maxlength="500" class="form-control"></textarea></div>
+    <button type="submit" class="btn btn-primary">Save decision</button>
+    <a asp-action="Details" asp-route-id="@Model.Appointment?.Id" class="btn btn-outline-secondary">Back</a>
+    <a asp-action="Decide" asp-route-id="@Model.Appointment?.Id" class="btn btn-link">Reload latest values</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

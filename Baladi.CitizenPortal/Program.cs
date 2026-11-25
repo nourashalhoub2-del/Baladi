@@ -30,6 +30,8 @@ builder.Services.AddIdentity<CitizenUser, IdentityRole>(options =>
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    // Different ports share a browser cookie jar; keep the two sign-ins independent.
+    options.Cookie.Name = "Baladi.CitizenPortal.Identity";
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.Cookie.HttpOnly = true;
@@ -52,6 +54,8 @@ builder.Services.AddSingleton<RabbitMqTopology>();
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
 builder.Services.AddHostedService<FinanceConsumer>();
+builder.Services.AddHostedService<AppointmentConsumer>();
+builder.Services.AddScoped<CitizenAppointmentService>();
 builder.Services.AddScoped<CitizenBillingService>();
 builder.Services.AddSingleton<IDemoPaymentGateway, DemoPaymentGateway>();
 builder.Services.AddHostedService<CaseStatusChangedConsumer>();

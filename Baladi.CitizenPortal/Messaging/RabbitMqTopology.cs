@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Baladi.SharedContracts.Finance;
+using Baladi.SharedContracts.Appointments;
 using RabbitMQ.Client;
 
 namespace Baladi.CitizenPortal.Messaging;
@@ -82,7 +83,9 @@ public sealed class RabbitMqTopology : IAsyncDisposable
             foreach (var (queue, key) in new[]
             {
                 (FinanceRoutes.MunicipalQueue, FinanceRoutes.Account), (FinanceRoutes.MunicipalQueue, FinanceRoutes.Payment),
-                (FinanceRoutes.CitizenQueue, FinanceRoutes.Charge)
+                (FinanceRoutes.CitizenQueue, FinanceRoutes.Charge),
+                (AppointmentRoutes.MunicipalQueue, AppointmentRoutes.Requested),
+                (AppointmentRoutes.CitizenQueue, AppointmentRoutes.Changed)
             })
             {
                 await _channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken);

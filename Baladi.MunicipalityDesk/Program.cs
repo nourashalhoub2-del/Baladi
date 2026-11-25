@@ -32,6 +32,8 @@ builder.Services.AddIdentity<StaffUser, IdentityRole>(options =>
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    // Different ports share a browser cookie jar; keep the two sign-ins independent.
+    options.Cookie.Name = "Baladi.MunicipalityDesk.Identity";
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.Cookie.HttpOnly = true;
@@ -54,6 +56,8 @@ builder.Services.AddSingleton<RabbitMqTopology>();
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
 builder.Services.AddHostedService<FinanceConsumer>();
+builder.Services.AddHostedService<AppointmentConsumer>();
+builder.Services.AddScoped<MunicipalAppointmentService>();
 builder.Services.AddScoped<MunicipalBillingService>();
 builder.Services.AddDataProtection();
 builder.Services.AddHostedService<MunicipalityEventsConsumer>();

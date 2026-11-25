@@ -1,0 +1,13 @@
+@model Baladi.CitizenPortal.ViewModels.RequestAppointmentViewModel
+@{ ViewData["Title"] = "Request appointment"; }
+<h1>Request a municipal appointment</h1>
+<p>Choose a preferred 30-minute visit within the next 365 days, on the hour or half-hour. All times are UTC. Staff will approve, reject or reschedule your request.</p>
+<p>Your name and email from your account will be shared with municipal staff for this visit. Include only information needed for the appointment.</p>
+<form asp-action="Create" method="post" class="col-lg-7">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input asp-for="SubmissionToken" type="hidden" />
+    <div class="mb-3"><label asp-for="Purpose" class="form-label">Reason for visit</label><textarea asp-for="Purpose" rows="3" maxlength="500" class="form-control"></textarea></div>
+    <div class="mb-3"><label asp-for="PreferredAtUtc" class="form-label"></label><input asp-for="PreferredAtUtc" type="datetime-local" step="1800" class="form-control" /></div>
+    <button type="submit" class="btn btn-primary">Submit request</button><a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -52,6 +52,16 @@ static class RazorChecks
         html = await Render(municipal, "/Views/Taxes/Details.cshtml", new MunicipalChargeDetailsViewModel
         { Charge = taxCharge, Citizen = new BillingAccount { FullName = "Test citizen" }, VoidForm = new VoidTaxChargeViewModel { ExpectedVersion = 1 } }, "Taxes", "Details");
         check(html.Contains("VoidForm.ExpectedVersion") && html.Contains("VoidForm.Reason"), "Tax details renders version-protected void form");
+        var appointment = new Baladi.MunicipalityDesk.Models.MunicipalAppointment
+        { Id = Guid.NewGuid(), Reference = "BAL-APT-RENDER", FullName = "Test citizen", Purpose = "Municipal visit", PreferredAtUtc = DateTimeOffset.UtcNow.AddDays(1) };
+        html = await Render(municipal, "/Views/Appointments/Index.cshtml", new List<Baladi.MunicipalityDesk.Models.MunicipalAppointment> { appointment }, "Appointments", "Index");
+        check(html.Contains("BAL-APT-RENDER") && html.Contains("status"), "Staff appointment list renders requests and filter");
+        html = await Render(municipal, "/Views/Appointments/Details.cshtml", appointment, "Appointments", "Details");
+        check(html.Contains("Approve, reject or reschedule"), "Staff appointment details renders review action");
+        html = await Render(municipal, "/Views/Appointments/Decide.cshtml", new DecideAppointmentViewModel
+        { Appointment = appointment, ExpectedVersion = 0 }, "Appointments", "Decide");
+        check(html.Contains("ExpectedVersion") && html.Contains("AssignedStaffId") && html.Contains("__RequestVerificationToken"),
+            "Appointment decision form renders version, employee and anti-forgery fields");
         await using var citizen = Build(typeof(Baladi.CitizenPortal.Controllers.ReportsController).Assembly, "Baladi.CitizenPortal");
         html = await Render(citizen, "/Views/Reports/Create.cshtml", new Baladi.CitizenPortal.ViewModels.CreateReportViewModel(), "Reports", "Create");
         check(html.Contains("multipart/form-data") && html.Contains("name=\"Photo\""), "Citizen Razor form supports photo upload");
@@ -70,6 +80,14 @@ static class RazorChecks
         html = await Render(citizen, "/Views/Billing/Details.cshtml", new Baladi.CitizenPortal.ViewModels.BillingDetailsViewModel
         { Charge = citizenCharge }, "Billing", "Details");
         check(html.Contains("BAL-TAX-RENDER") && html.Contains("Simulate payment"), "Citizen charge details renders simulation action");
+        var citizenAppointment = new Baladi.CitizenPortal.Models.MunicipalAppointment
+        { Id = appointment.Id, Reference = appointment.Reference, Purpose = appointment.Purpose, PreferredAtUtc = appointment.PreferredAtUtc };
+        html = await Render(citizen, "/Views/Appointments/Create.cshtml", new Baladi.CitizenPortal.ViewModels.RequestAppointmentViewModel(), "Appointments", "Create");
+        check(html.Contains("SubmissionToken") && html.Contains("PreferredAtUtc") && html.Contains("__RequestVerificationToken"), "Citizen appointment request form renders protected fields");
+        html = await Render(citizen, "/Views/Appointments/Index.cshtml", new List<Baladi.CitizenPortal.Models.MunicipalAppointment> { citizenAppointment }, "Appointments", "Index");
+        check(html.Contains("BAL-APT-RENDER"), "Citizen appointment list renders own requests");
+        html = await Render(citizen, "/Views/Appointments/Details.cshtml", citizenAppointment, "Appointments", "Details");
+        check(html.Contains("not a confirmed booking"), "Pending appointment details explains confirmation requirement");
     }
     private static WebApplication Build(Assembly assembly, string folder)
     {

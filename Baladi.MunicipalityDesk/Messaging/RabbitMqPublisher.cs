@@ -41,6 +41,8 @@ public sealed class RabbitMqPublisher : IMessagePublisher, IAsyncDisposable
             Baladi.SharedContracts.Finance.BillingAccountPublished account => account.MessageId,
             Baladi.SharedContracts.Finance.TaxChargeChanged charge => charge.MessageId,
             Baladi.SharedContracts.Finance.TaxPaymentSubmitted payment => payment.MessageId,
+            Baladi.SharedContracts.Appointments.AppointmentRequested appointment => appointment.MessageId,
+            Baladi.SharedContracts.Appointments.AppointmentChanged appointment => appointment.MessageId,
             _ => throw new ArgumentException("Unsupported event type.", nameof(message))
         };
         return PublishStoredAsync(id, typeof(TMessage).Name, routingKey,

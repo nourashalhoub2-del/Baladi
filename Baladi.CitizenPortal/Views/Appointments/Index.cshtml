@@ -1,0 +1,14 @@
+@model IReadOnlyList<Baladi.CitizenPortal.Models.MunicipalAppointment>
+@{ ViewData["Title"] = "My appointments"; }
+<h1>My municipal appointments</h1>
+<p>Visits last 30 minutes. All times shown are UTC. Wait for confirmation before attending.</p>
+<a asp-action="Create" class="btn btn-primary mb-3">Request appointment</a>
+@if (Model.Count == 0) { <p>No appointment requests yet.</p> }
+<div class="table-responsive"><table class="table"><thead><tr><th>Reference / purpose</th><th>Preferred time (UTC)</th><th>Confirmed time (UTC)</th><th>Status</th><th></th></tr></thead><tbody>
+@foreach (var item in Model)
+{
+    <tr><td>@item.Reference<br />@item.Purpose</td><td>@item.PreferredAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+    <td>@(item.ScheduledAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not confirmed")</td><td>@item.Status</td>
+    <td><a asp-action="Details" asp-route-id="@item.Id">Details</a></td></tr>
+}
+</tbody></table></div>
