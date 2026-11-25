@@ -62,6 +62,13 @@ static class RazorChecks
         { Appointment = appointment, ExpectedVersion = 0 }, "Appointments", "Decide");
         check(html.Contains("ExpectedVersion") && html.Contains("AssignedStaffId") && html.Contains("__RequestVerificationToken"),
             "Appointment decision form renders version, employee and anti-forgery fields");
+        var permitRequest=new Baladi.MunicipalityDesk.Models.PermitRequest {Id=Guid.NewGuid(),Reference="BAL-DOC-RENDER",Subject="Sample request",Details="Demo details",FullName="Test citizen"};
+        html=await Render(municipal,"/Views/Permits/Index.cshtml",new List<Baladi.MunicipalityDesk.Models.PermitRequest> {permitRequest},"Permits","Index");
+        check(html.Contains("BAL-DOC-RENDER") && html.Contains("status"),"Staff permit list renders filter and requests");
+        html=await Render(municipal,"/Views/Permits/Review.cshtml",new ReviewPermitViewModel {Request=permitRequest,ExpectedVersion=1},"Permits","Review");
+        check(html.Contains("ExpectedVersion") && html.Contains("__RequestVerificationToken"),"Permit review form renders protected version and anti-forgery token");
+        html=await Render(municipal,"/Views/Permits/Details.cshtml",new Baladi.MunicipalityDesk.ViewModels.PermitDetailsViewModel {Request=permitRequest},"Permits","Details");
+        check(html.Contains("Review history") && html.Contains("Review request"),"Staff permit details renders review/history actions");
         await using var citizen = Build(typeof(Baladi.CitizenPortal.Controllers.ReportsController).Assembly, "Baladi.CitizenPortal");
         html = await Render(citizen, "/Views/Reports/Create.cshtml", new Baladi.CitizenPortal.ViewModels.CreateReportViewModel(), "Reports", "Create");
         check(html.Contains("multipart/form-data") && html.Contains("name=\"Photo\""), "Citizen Razor form supports photo upload");
@@ -88,6 +95,16 @@ static class RazorChecks
         check(html.Contains("BAL-APT-RENDER"), "Citizen appointment list renders own requests");
         html = await Render(citizen, "/Views/Appointments/Details.cshtml", citizenAppointment, "Appointments", "Details");
         check(html.Contains("not a confirmed booking"), "Pending appointment details explains confirmation requirement");
+        var citizenPermit=new Baladi.CitizenPortal.Models.PermitRequest {Id=permitRequest.Id,Reference=permitRequest.Reference,
+            Subject="<script>unsafe</script>",Details="Demo details",Status=Baladi.SharedContracts.Permits.PermitStatus.NeedsInformation};
+        html=await Render(citizen,"/Views/Permits/Create.cshtml",new Baladi.CitizenPortal.ViewModels.CreatePermitViewModel(),"Permits","Create");
+        check(html.Contains("multipart/form-data") && html.Contains("name=\"Files\"") && html.Contains("SubmissionToken"),"Permit creation form supports private file upload and replay token");
+        html=await Render(citizen,"/Views/Permits/Information.cshtml",new Baladi.CitizenPortal.ViewModels.PermitInformationViewModel {Request=citizenPermit,ExpectedVersion=2},"Permits","Information");
+        check(html.Contains("multipart/form-data") && html.Contains("ExpectedVersion"),"Additional-information form renders upload and version fields");
+        html=await Render(citizen,"/Views/Permits/Index.cshtml",new List<Baladi.CitizenPortal.Models.PermitRequest> {citizenPermit},"Permits","Index");
+        check(html.Contains("BAL-DOC-RENDER") && !html.Contains("<script>unsafe"),"Citizen permit list renders own requests with encoded text");
+        html=await Render(citizen,"/Views/Permits/Details.cshtml",new Baladi.CitizenPortal.ViewModels.PermitDetailsViewModel {Request=citizenPermit},"Permits","Details");
+        check(html.Contains("Provide more information") && html.Contains("&lt;script&gt;"),"Permit details shows reply action and encodes untrusted subject");
     }
     private static WebApplication Build(Assembly assembly, string folder)
     {

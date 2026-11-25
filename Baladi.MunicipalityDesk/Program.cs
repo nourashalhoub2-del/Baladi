@@ -57,6 +57,8 @@ builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
 builder.Services.AddHostedService<FinanceConsumer>();
 builder.Services.AddHostedService<AppointmentConsumer>();
+builder.Services.AddHostedService<PermitConsumer>();
+builder.Services.AddScoped<MunicipalPermitService>();
 builder.Services.AddScoped<MunicipalAppointmentService>();
 builder.Services.AddScoped<MunicipalBillingService>();
 builder.Services.AddDataProtection();

@@ -24,6 +24,7 @@
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
+                            <li class="nav-item"><a class="nav-link text-dark" asp-controller="Permits" asp-action="Index">Documents &amp; permits</a></li>
                             <li class="nav-item"><a class="nav-link text-dark" asp-controller="Appointments" asp-action="Index">Appointments</a></li>
                             <li class="nav-item"><a class="nav-link text-dark" asp-controller="Taxes" asp-action="Index">Taxes &amp; fees</a></li>
                             <li class="nav-item">

@@ -55,6 +55,8 @@ builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
 builder.Services.AddHostedService<FinanceConsumer>();
 builder.Services.AddHostedService<AppointmentConsumer>();
+builder.Services.AddHostedService<PermitConsumer>();
+builder.Services.AddScoped<CitizenPermitService>();
 builder.Services.AddScoped<CitizenAppointmentService>();
 builder.Services.AddScoped<CitizenBillingService>();
 builder.Services.AddSingleton<IDemoPaymentGateway, DemoPaymentGateway>();

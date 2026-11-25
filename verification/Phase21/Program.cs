@@ -149,6 +149,7 @@ await CaseManagementChecks.Run(Check);
 await RazorChecks.Run(Check);
 await BillingChecks.Run(Check);
 await AppointmentChecks.Run(Check);
+await PermitChecks.Run(Check);
 var topologyChannel = System.Reflection.DispatchProxy.Create<IChannel, TopologyChannelDouble>();
 var topology = (TopologyChannelDouble)(object)topologyChannel;
 await RabbitMqReliabilityTopology.DeclareAsync(topologyChannel, new RabbitMqOptions
@@ -157,7 +158,7 @@ await RabbitMqReliabilityTopology.DeclareAsync(topologyChannel, new RabbitMqOpti
     ReportCreatedRoutingKey = "created", ReportDetailsChangedRoutingKey = "edited",
     ReportCancelledRoutingKey = "cancelled", CaseStatusChangedRoutingKey = "status"
 }, default);
-Check(topology.RetryDeclarations.Count == 9
+Check(topology.RetryDeclarations.Count == 12
     && topology.RetryDeclarations.All(x => !x.ContainsKey("x-dead-letter-routing-key")),
     "Shared retry queue preserves original routing key for every message type");
 Check(topology.RetryDeclarations.All(x => (string)x["x-dead-letter-exchange"]! == "events"),

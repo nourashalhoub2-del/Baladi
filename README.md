@@ -256,7 +256,7 @@ Check the matching Reports or Cases row in that same database. A non-null Publis
 
 The supplied core architecture checklist is implemented in source; runtime evidence and remaining manual checks are detailed in [the final review](verification/Task7C/ArchitectureReview.md). The original professor rubric is not present in this checkout, so requirements beyond the supplied list cannot be certified.
 
-The case module has four business contracts: ReportCreated, ReportDetailsChanged, ReportCancelled and CaseStatusChanged. Billing adds three more and appointments add two, bringing the current total to nine. The middle two are citizen change requests; only MunicipalityDesk assigns confirmed versions. Retry queues, DLQs and the outbox are infrastructure, not additional business contracts.
+The case module has four business contracts: ReportCreated, ReportDetailsChanged, ReportCancelled and CaseStatusChanged. Billing adds three, appointments add two and document/permit requests add three, bringing the current total to twelve. The middle two are citizen change requests; only MunicipalityDesk assigns confirmed versions. Retry queues, DLQs and the outbox are infrastructure, not additional business contracts.
 
 Identity authentication, citizen ownership, staff roles, internal notes and case history are implemented. Remaining features include employee/department assignment, citizen feedback, attachments, notifications and municipal dashboards. Possible future contracts such as CaseAssigned and CitizenFeedbackSubmitted are proposals only; they are not implemented. Task7C adds documentation and verification, not these features.
 
@@ -291,13 +291,12 @@ Before the team relies on the repair, run the live round trip, simultaneous citi
 
 ### Main remaining modules
 
-Case management, simulated taxes/fees, appointment workflows and SignalR alert banners are implemented as described below. Main remaining modules:
+Case management, simulated taxes/fees, appointments, documents/permits and SignalR alert banners are implemented as described below. Main remaining modules:
 
-1. Document/permit requests and supporting uploads.
-2. Dashboard charts, statistics and PDF/Excel exports (including aggregate SLA reporting).
-3. External AI API for suggested complaint classification/department, reviewed by staff.
-4. Extend live alert banners with automatic row updates and durable notification history if needed.
-5. Remaining entity CRUD, interface polish, security/integration checks, updated documentation and final demo.
+1. Dashboard charts, statistics and PDF/Excel exports (including aggregate SLA reporting).
+2. External AI API for suggested complaint classification/department, reviewed by staff.
+3. Extend live alert banners with automatic row updates and durable notification history if needed.
+4. Remaining entity CRUD, interface polish, security/integration checks, updated documentation and final demo.
 
 
 ## Case management module
@@ -416,3 +415,43 @@ Restart both apps on the same version so the appointment queues/retry bindings a
 Focused local result: both apps/Phase21 verification build with **0 warnings/errors**; **146 checks pass** across the accumulated modules, including appointment ownership/tokens, approve/reschedule/reject round trips, expired delivery, duplicates, stale/concurrent writes, conflict checks, envelope validation, model unique-index metadata and Razor rendering. EF InMemory does not enforce SQL filtered unique indexes or prove SQL transaction rollback: real simultaneous different-request booking, SQL constraints/atomicity, authenticated hub delivery and RabbitMQ outage/retry behavior still require live integration testing. No live database or queue was modified during implementation.
 
 The two applications now use distinct Identity cookie names so signing into the municipal website does not overwrite the citizen login on the same localhost browser. Existing sessions may need to sign in again after this upgrade.
+
+
+## Documents and permits
+
+### User workflow and scope
+
+- Citizen **Documents & permits** (`/Permits`) shows only that Identity user's requests. **New request** selects a demo type (ResidenceCertificate, BuildingPermit, BusinessPermit or OtherDocument), subject, details and 1–2 supporting files. Name/email come from the signed-in account, not posted form fields. These are project request categories, not a specification of statutory eligibility or official forms; use synthetic documents for demonstrations.
+- Staff Admin/Manager/Staff users receive the request and local copies of accepted attachments. From details they may mark UnderReview, ask for more information (NeedsInformation), approve or reject with a citizen-visible note. Staff decisions have a separate PermitReviews history with actor ID, timestamp, status and version. Approved/Rejected requests are terminal.
+- A citizen whose confirmed status is NeedsInformation can reply with a required note and up to two optional supporting files. One submission may be pending at a time. A reply does not optimistically change confirmed status. The municipality accepts it only at the expected version while still NeedsInformation, then moves it to UnderReview. If staff changed/finalized the request in the meantime, the reply is explicitly rejected and the current status is sent back. Citizens see each submission's accepted/rejected outcome and reason.
+- Accepted files are retained by both apps in their own database. Rejected reply files stay in the citizen's private request but are not added to the municipal request. Replayed forms/messages do not add duplicate requests or files. Final approval records the request reference/status; this module does not generate an official certificate, signed permit PDF, fee assessment, e-signature, expiry/renewal workflow or deletion/retention automation.
+
+### Uploads and access
+
+Each file is limited to **256 KB**; each submission to **two files**; a citizen request to **20 saved files** including rejected submissions. A text-only reply remains possible at the file limit. PNG/JPEG images also use the existing maximum 4096-pixel-per-side check. Browser MIME type/extension are ignored. PDF header/end markers or image signature/frame dimensions determine the canonical type. This is bounded format validation, not a complete PDF/image decoder or antivirus scanner.
+
+The reader enforces both declared length and actual streamed byte count. File IDs and SHA-256 hashes are verified when messages are consumed. Filenames are reduced to safe basenames and canonical extensions. Two maximum-size files plus JSON/base64 overhead fit below the existing 1 MB consumer bound. HTTP multipart requests are bounded to 1 MB.
+
+Attachment bytes are stored in private varbinary columns, never in wwwroot, shared folders, absolute filesystem paths or cross-app URLs. List/details queries load file metadata only; dedicated authenticated download actions load the bytes. Citizen downloads check request ownership and return 404 for other users. Municipal downloads require a municipal role. All downloads use canonical MIME, Content-Disposition attachment, nosniff and no-store; PDFs are not rendered inline by the application. There are no public attachment links.
+
+### Messaging and consistency
+
+| Contract | Direction | Routing key | Receiving queue |
+| --- | --- | --- | --- |
+| PermitRequestSubmitted | CitizenPortal -> MunicipalityDesk | permit.request.submitted | municipality.permits.queue |
+| PermitInformationSubmitted | CitizenPortal -> MunicipalityDesk | permit.information.submitted | municipality.permits.queue |
+| PermitRequestChanged | MunicipalityDesk -> CitizenPortal | permit.request.changed | citizen.permits.queue |
+
+Use the configured topic exchange and AggregateId correlation. Each side has a dedicated permit consumer; the municipal consumer dispatches the two request types by routing key. The existing Outbox, confirmed publishing, retry/DLQ and manual acknowledgement flow are reused, without peer HTTP calls or shared database access.
+
+The portal has separate LocalRevision concurrency protection for pending submissions and received snapshots. MunicipalityDesk alone assigns confirmed Version values. Protected tokens bind initial requests/replies to owner, request, expected version and submission ID. Initial reception, accepted/rejected reply receipts, files, request changes and response outbox rows are persisted with one EF SaveChanges transaction. Staff review changes/history/outbox are likewise saved together. Submission rows are durable duplicate receipts; do not remove them or their response outboxes without a retention/reconciliation design.
+
+The portal handles submission outcomes even when their response snapshot arrives after a newer decision, so a delayed receipt clears its own pending flag without reverting an approval/rejection. Initial request replay compares immutable original data and attachment hashes, not current review status. Staff and consumer updates compete through the same municipal version token. SignalR hints target the owning citizen and carry no document data; staff hints remain role restricted. Users refresh to view confirmed changes.
+
+### Setup and verification
+
+Each application includes an additive **AddDocumentsAndPermits** migration creating its own PermitRequests, PermitSubmissions and PermitAttachments tables; MunicipalityDesk also has PermitReviews. Foreign keys are local and restricted, and review versions/references are uniquely indexed. These migrations were generated but **not applied**. When SQL setup is ready, apply all pending migrations using the existing `dotnet ef database update --project Baladi.CitizenPortal` and `--project Baladi.MunicipalityDesk` commands, then restart both apps on the same version.
+
+Current local result: build with **0 warnings/errors** and **197 accumulated checks passed**. New checks cover byte/size/type/hash/name validation, full private file copying, owner-only downloads, replay, additional-information acceptance/rejection, late receipts, terminal decisions, concurrent/stale staff writes, review history, typed dispatch/envelopes, owner-only hints and Razor forms/encoded content. The verifier uses separate EF InMemory stores, serialized contracts and doubles. It does not prove SQL rollback/constraints, real authenticated HTTP routing, browser layout or broker delivery/retry; those remain live integration checks.
+
+For a synthetic demo, submit a small sample PDF, ask for more information, reply with a small PNG and approve. Verify each database has its own accepted bytes and no public upload path. Also test a second citizen's file URL, simultaneous staff review/reply, malformed/oversized uploads, duplicate delivery, broker outage with pending receipt, delayed initial/supplemental acknowledgements, SQL rollback and permit retry/DLQ retention. All source development left live databases and queues untouched.

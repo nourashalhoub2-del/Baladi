@@ -18,7 +18,9 @@ public sealed class UpdateNotifier(IHubContext<UpdatesHub> hub, CitizenDbContext
         else if (root.TryGetProperty("AggregateId", out var aggregate))
         {
             var id = aggregate.GetGuid();
-            if (root.TryGetProperty("AppointmentStatus", out _))
+            if (root.TryGetProperty("PermitStatus", out _))
+                owner = await db.PermitRequests.Where(x => x.Id == id).Select(x => x.CitizenUserId).SingleOrDefaultAsync(token);
+            else if (root.TryGetProperty("AppointmentStatus", out _))
                 owner = await db.Appointments.Where(x => x.Id == id).Select(x => x.CitizenUserId).SingleOrDefaultAsync(token);
             else owner = await (from charge in db.TaxCharges join account in db.BillingAccounts
                 on charge.BillingAccountId equals account.Id where charge.Id == id

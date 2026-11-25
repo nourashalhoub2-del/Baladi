@@ -1,0 +1,15 @@
+@model Baladi.CitizenPortal.ViewModels.CreatePermitViewModel
+@using Baladi.SharedContracts.Permits
+@{ ViewData["Title"]="New document or permit request"; }
+<h1>Request a document or permit</h1>
+<p>Your account name/email and supporting files are shared with municipal staff for review. Use sample documents for the project demonstration.</p>
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="col-lg-8">
+    <div asp-validation-summary="All" class="text-danger"></div><input asp-for="SubmissionToken" type="hidden" />
+    <div class="mb-3"><label asp-for="Kind" class="form-label">Request type</label><select asp-for="Kind" asp-items="Html.GetEnumSelectList<PermitKind>()" class="form-select"></select></div>
+    <div class="mb-3"><label asp-for="Subject" class="form-label"></label><input asp-for="Subject" class="form-control" maxlength="200" /></div>
+    <div class="mb-3"><label asp-for="Details" class="form-label"></label><textarea asp-for="Details" class="form-control" rows="5" maxlength="2000"></textarea></div>
+    <div class="mb-3"><label asp-for="Files" class="form-label">Supporting documents</label><input asp-for="Files" type="file" multiple accept="application/pdf,image/png,image/jpeg" class="form-control" />
+        <div class="form-text">Attach 1–2 PDF, PNG or JPEG files, maximum 256 KB each. Images: maximum 4096 pixels per side. Select the files again if the form has errors.</div></div>
+    <button type="submit" class="btn btn-primary">Submit request</button><a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

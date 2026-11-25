@@ -23,9 +23,38 @@ public class CitizenDbContext : IdentityDbContext<CitizenUser>
 
     public DbSet<MunicipalAppointment> Appointments => Set<MunicipalAppointment>();
 
+    public DbSet<PermitRequest> PermitRequests => Set<PermitRequest>();
+    public DbSet<PermitSubmission> PermitSubmissions => Set<PermitSubmission>();
+    public DbSet<PermitAttachment> PermitAttachments => Set<PermitAttachment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        var permit = modelBuilder.Entity<PermitRequest>();
+        permit.Property(x => x.Reference).HasMaxLength(50).IsRequired();
+        permit.HasIndex(x => x.Reference).IsUnique();
+        permit.Property(x => x.FullName).HasMaxLength(200).IsRequired();
+        permit.Property(x => x.Email).HasMaxLength(256).IsRequired();
+        permit.Property(x => x.Subject).HasMaxLength(200).IsRequired();
+        permit.Property(x => x.Details).HasMaxLength(2000).IsRequired();
+        permit.Property(x => x.StaffNote).HasMaxLength(1000);
+        var submission = modelBuilder.Entity<PermitSubmission>();
+        submission.Property(x => x.Note).HasMaxLength(2000).IsRequired();
+        submission.Property(x => x.OutcomeReason).HasMaxLength(500);
+        submission.HasOne<PermitRequest>().WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+        var attachment = modelBuilder.Entity<PermitAttachment>();
+        attachment.Property(x => x.FileName).HasMaxLength(100).IsRequired();
+        attachment.Property(x => x.ContentType).HasMaxLength(40).IsRequired();
+        attachment.Property(x => x.Sha256).HasMaxLength(64).IsRequired();
+        attachment.Property(x => x.Content).HasMaxLength(Baladi.SharedContracts.Permits.PermitRules.MaxFileBytes).IsRequired();
+        attachment.HasOne<PermitRequest>().WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+        attachment.HasOne<PermitSubmission>().WithMany().HasForeignKey(x => x.SubmissionId).OnDelete(DeleteBehavior.Restrict);
+        permit.Property(x => x.LocalRevision).IsConcurrencyToken();
+        permit.Property(x => x.CitizenUserId).HasMaxLength(450).IsRequired();
+        permit.HasOne<CitizenUser>().WithMany().HasForeignKey(x => x.CitizenUserId).OnDelete(DeleteBehavior.Restrict);
+        permit.HasIndex(x => x.CitizenUserId);
+
 
         var appointment = modelBuilder.Entity<MunicipalAppointment>();
         appointment.Property(x => x.Reference).HasMaxLength(50).IsRequired();
