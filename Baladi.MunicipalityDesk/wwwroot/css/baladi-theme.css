@@ -1,0 +1,69 @@
+:root {
+    --baladi-primary: #0b5f8a;
+    --baladi-primary-dark: #084463;
+    --baladi-accent: #17a589;
+    --baladi-surface: #f4f8fb;
+    --baladi-border: #d7e3ec;
+}
+
+body {
+    background: var(--baladi-surface);
+}
+
+.navbar.baladi-nav {
+    background: linear-gradient(90deg, var(--baladi-primary), var(--baladi-primary-dark));
+}
+
+.navbar.baladi-nav .navbar-brand,
+.navbar.baladi-nav .nav-link,
+.navbar.baladi-nav .navbar-text {
+    color: #fff !important;
+}
+
+.baladi-page-title {
+    font-weight: 700;
+    color: var(--baladi-primary-dark);
+    margin-bottom: 1rem;
+}
+
+.baladi-kpi {
+    background: #fff;
+    border: 1px solid var(--baladi-border);
+    border-radius: .75rem;
+    padding: 1rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+
+.baladi-kpi span {
+    display: block;
+    font-size: .85rem;
+    color: #667;
+}
+
+.baladi-kpi strong {
+    font-size: 1.5rem;
+    color: var(--baladi-primary-dark);
+}
+
+.baladi-filter-card,
+.card.baladi-card {
+    background: #fff;
+    border: 1px solid var(--baladi-border);
+    border-radius: .75rem;
+    padding: 1rem;
+}
+
+.btn-primary {
+    background-color: var(--baladi-primary);
+    border-color: var(--baladi-primary);
+}
+
+.btn-primary:hover {
+    background-color: var(--baladi-primary-dark);
+    border-color: var(--baladi-primary-dark);
+}
+
+.ai-suggestion-panel {
+    border-left: 4px solid var(--baladi-accent);
+    background: #fff;
+}

@@ -95,7 +95,8 @@ foreach (var to in Enum.GetValues<ReportStatus>())
     Check(context.ActiveTransaction is null, "All success/failure transactions disposed");
 }
 {
-    var repo = new ReportRepo(); var service = new ReportStatusService(repo);
+    var repo = new ReportRepo(); var service = new ReportStatusService(repo,
+        new Baladi.CitizenPortal.Services.NoOpCitizenRealtimeNotifier());
     var original = (await repo.GetByReportIdAsync(repo.Row.ReportId))!;
     CaseStatusChanged Event(long version, ReportStatus status = ReportStatus.Assigned, DateTimeOffset? at = null,
         Guid? reportId = null, string? caseNumber = null, Guid? messageId = null) => new()
@@ -142,6 +143,7 @@ static CaseService MakeCaseService(CaseRepo repo, VerificationDbContext context)
         CaseStatusChangedRoutingKey = "case.status.changed"
     }),
     new Baladi.MunicipalityDesk.Services.CaseHistoryService(new NoOpCaseHistoryRepository()),
+    new Baladi.MunicipalityDesk.Services.NoOpStaffRealtimeNotifier(),
     NullLogger<CaseService>.Instance);
 sealed class NoOpCaseHistoryRepository : Baladi.MunicipalityDesk.Repositories.ICaseHistoryRepository
 {
@@ -157,12 +159,13 @@ sealed class CaseRepo : Baladi.MunicipalityDesk.Repositories.ICaseRepository
     public MunicipalCase? PendingRow;
     public static MunicipalCase NewCase(ReportStatus status = ReportStatus.Submitted) => new()
     {
-        ReportId = Guid.NewGuid(), CaseNumber = "BAL-TEST", Category = "Other", Description = "Test",
+        ReportId = Guid.NewGuid(), CaseNumber = "BAL-TEST", Category = "Other",
+        Department = "General Services", Description = "Test",
         Location = "Test", Status = status, CreatedAtUtc = DateTimeOffset.UtcNow.AddHours(-1)
     };
     public Task<MunicipalCase?> GetByReportIdAsync(Guid id, CancellationToken ct = default) => Task.FromResult< MunicipalCase?>(
         id == Row.ReportId ? new MunicipalCase { ReportId = Row.ReportId, CaseNumber = Row.CaseNumber,
-            Category = Row.Category, Description = Row.Description, Location = Row.Location,
+            Category = Row.Category, Department = Row.Department, Description = Row.Description, Location = Row.Location,
             Status = Row.Status, Version = Row.Version, CreatedAtUtc = Row.CreatedAtUtc, UpdatedAtUtc = Row.UpdatedAtUtc } : null);
     public Task<bool> TryApplyCitizenDetailsAsync(Guid id, long version, string category, string description,
         string location, long newVersion, DateTimeOffset time, CancellationToken ct = default) => throw new NotSupportedException();

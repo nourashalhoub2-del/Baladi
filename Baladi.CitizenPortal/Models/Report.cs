@@ -14,6 +14,8 @@ public class Report
     public CitizenUser? CitizenUser { get; set; }
     public required string CaseNumber { get; set; }
     public required string Category { get; set; }
+
+    public string? SuggestedDepartment { get; set; }
     public required string Description { get; set; }
     public required string Location { get; set; }
     public ReportStatus Status { get; set; } = ReportStatus.Submitted;

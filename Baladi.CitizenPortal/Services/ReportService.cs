@@ -72,6 +72,9 @@ public class ReportService : IReportService
             CitizenUserId = citizenUserId,
             CaseNumber = string.Empty,
             Category = model.Category,
+            SuggestedDepartment = string.IsNullOrWhiteSpace(model.SuggestedDepartment)
+                ? null
+                : model.SuggestedDepartment.Trim(),
             Description = model.Description.Trim(),
             Location = model.Location.Trim(),
             Status = ReportStatus.Submitted,

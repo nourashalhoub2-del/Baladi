@@ -52,6 +52,7 @@ internal static class OutboxChecks
             Options.Create(new Baladi.MunicipalityDesk.Messaging.RabbitMqOptions()),
             new Baladi.MunicipalityDesk.Services.CaseHistoryService(
                 new Baladi.MunicipalityDesk.Repositories.CaseHistoryRepository(municipality)),
+            new Baladi.MunicipalityDesk.Services.NoOpStaffRealtimeNotifier(),
             NullLogger<CaseService>.Instance);
         var created = new ReportCreated
         {
@@ -66,7 +67,8 @@ internal static class OutboxChecks
         Check(cases.Rows.Count == 1 && row.Status == ReportStatus.InProgress && row.Version == 3,
             "Duplicate creation preserves municipal progress");
         var reports = new ReportState(); reports.Seed(created.ReportId, created.CaseNumber);
-        var statusService = new ReportStatusService(new TestReportRepository(reports));
+        var statusService = new ReportStatusService(new TestReportRepository(reports),
+            new Baladi.CitizenPortal.Services.NoOpCitizenRealtimeNotifier());
         var changed = new CaseStatusChanged
         {
             MessageId = Guid.NewGuid(), ReportId = created.ReportId, CaseNumber = created.CaseNumber,

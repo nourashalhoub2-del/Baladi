@@ -3,6 +3,7 @@ using System.Text.Json;
 using Baladi.MunicipalityDesk.Data;
 using Baladi.MunicipalityDesk.Models;
 using Baladi.MunicipalityDesk.Repositories;
+using Baladi.SharedContracts;
 using Baladi.SharedContracts.Enums;
 using Baladi.SharedContracts.Messages;
 using Microsoft.Data.SqlClient;
@@ -24,15 +25,18 @@ public class CaseService : ICaseService
     private readonly MunicipalityDbContext _context;
     private readonly RabbitMqOptions _options;
     private readonly ICaseHistoryService _history;
+    private readonly IStaffRealtimeNotifier _notifier;
     private readonly ILogger<CaseService> _logger;
 
     public CaseService(ICaseRepository repository, MunicipalityDbContext context,
-        IOptions<RabbitMqOptions> options, ICaseHistoryService history, ILogger<CaseService> logger)
+        IOptions<RabbitMqOptions> options, ICaseHistoryService history, IStaffRealtimeNotifier notifier,
+        ILogger<CaseService> logger)
     {
         _repository = repository;
         _context = context;
         _options = options.Value;
         _history = history;
+        _notifier = notifier;
         _logger = logger;
     }
 
@@ -101,6 +105,9 @@ public class CaseService : ICaseService
             "Municipal status updated", updatedAtUtc, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await _notifier.NotifyCaseUpdatedAsync(existing.ReportId, existing.CaseNumber, newStatus.ToString(),
+            cancellationToken);
+        await _notifier.NotifyDashboardRefreshAsync(cancellationToken);
         _logger.LogInformation("Status version {Version} and outbox event {MessageId} saved atomically; synchronization pending.",
             message.Version, message.MessageId);
         return new UpdateCaseStatusResult(existing, message.MessageId);
@@ -123,6 +130,7 @@ public class CaseService : ICaseService
             ReportId = message.ReportId,
             CaseNumber = message.CaseNumber,
             Category = message.Category,
+            Department = DepartmentCatalog.ResolveDepartment(message.Category),
             Description = message.Description,
             Location = message.Location,
             Status = ReportStatus.Submitted,

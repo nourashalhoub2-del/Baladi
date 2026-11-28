@@ -31,11 +31,11 @@ else
             <tbody>
                 @foreach (var report in Model)
                 {
-                    <tr>
+                    <tr data-report-id="@report.ReportId" data-report-version="@report.Version">
                         <td>@report.CaseNumber</td>
                         <td>@report.Category</td>
                         <td class="text-break">@report.Location</td>
-                        <td><partial name="_StatusBadge" model="report.Status" /></td>
+                        <td data-status-badge><partial name="_StatusBadge" model="report.Status" /></td>
                         <td>@(report.UpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "Not updated yet")</td>
                         <td>@report.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm")</td>
                         <td class="text-nowrap">

@@ -40,7 +40,7 @@ sealed class VerificationDatabase(VerificationDbContext context, CaseRepo reposi
         var row = repository.Row;
         repository.PendingRow = new MunicipalCase
         {
-            ReportId = row.ReportId, CaseNumber = row.CaseNumber, Category = row.Category,
+            ReportId = row.ReportId, CaseNumber = row.CaseNumber, Category = row.Category, Department = row.Department,
             Description = row.Description, Location = row.Location, Status = row.Status,
             Version = row.Version, CreatedAtUtc = row.CreatedAtUtc, UpdatedAtUtc = row.UpdatedAtUtc
         };

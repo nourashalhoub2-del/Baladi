@@ -1,0 +1,146 @@
+@model Baladi.MunicipalityDesk.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var departments = (IReadOnlyList<string>)ViewBag.Departments!;
+    var categories = (IReadOnlyList<string>)ViewBag.Categories!;
+}
+
+<h1 class="baladi-page-title">Municipal dashboard</h1>
+
+<form method="get" class="row g-3 baladi-filter-card mb-4">
+    <div class="col-md-3">
+        <label class="form-label">From (UTC)</label>
+        <input type="date" name="FromUtc" value="@(Model.Filter.FromUtc?.ToString("yyyy-MM-dd"))" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">To (UTC)</label>
+        <input type="date" name="ToUtc" value="@(Model.Filter.ToUtc?.ToString("yyyy-MM-dd"))" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Department</label>
+        <select name="Department" class="form-select">
+            <option value="">All departments</option>
+            @foreach (var department in departments)
+            {
+                <option value="@department" selected="@(Model.Filter.Department == department)">@department</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Category</label>
+        <select name="Category" class="form-select">
+            <option value="">All categories</option>
+            @foreach (var category in categories)
+            {
+                <option value="@category" selected="@(Model.Filter.Category == category)">@category</option>
+            }
+        </select>
+    </div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">Apply filters</button>
+        <a asp-action="ExportExcel"
+           asp-route-FromUtc="@Model.Filter.FromUtc?.ToString("yyyy-MM-dd")"
+           asp-route-ToUtc="@Model.Filter.ToUtc?.ToString("yyyy-MM-dd")"
+           asp-route-Department="@Model.Filter.Department"
+           asp-route-Category="@Model.Filter.Category"
+           class="btn btn-outline-success">Export Excel</a>
+        <a asp-action="ExportPdf"
+           asp-route-FromUtc="@Model.Filter.FromUtc?.ToString("yyyy-MM-dd")"
+           asp-route-ToUtc="@Model.Filter.ToUtc?.ToString("yyyy-MM-dd")"
+           asp-route-Department="@Model.Filter.Department"
+           asp-route-Category="@Model.Filter.Category"
+           class="btn btn-outline-secondary">Export PDF</a>
+    </div>
+</form>
+
+<div id="dashboard-kpis" class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Total</span><strong>@Model.TotalCases</strong></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Submitted</span><strong>@Model.SubmittedCount</strong></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Under review</span><strong>@Model.PendingReviewCount</strong></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>In progress</span><strong>@Model.InProgressCount</strong></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Resolved</span><strong>@Model.ResolvedCount</strong></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Rejected / Cancelled</span><strong>@(Model.RejectedCount + Model.CancelledCount)</strong></div></div>
+</div>
+
+@if (Model.AverageResolutionHours is double hours)
+{
+    <p class="text-muted">Average resolution time: <strong>@hours.ToString("0.0")</strong> hours (resolved/closed cases in filter).</p>
+}
+
+@if (Model.TotalCases == 0)
+{
+    <div class="alert alert-info">No cases match the current filters.</div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <canvas id="statusChart" height="220"></canvas>
+        </div>
+        <div class="col-lg-4">
+            <canvas id="categoryChart" height="220"></canvas>
+        </div>
+        <div class="col-lg-4">
+            <canvas id="departmentChart" height="220"></canvas>
+        </div>
+        <div class="col-12">
+            <canvas id="trendChart" height="120"></canvas>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="~/js/baladi-staff-realtime.js" asp-append-version="true"></script>
+    <script>
+        const statusData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StatusChart));
+        const categoryData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryChart));
+        const departmentData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DepartmentChart));
+        const trendData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyTrend));
+        const chartDefaults = { responsive: true, plugins: { legend: { position: 'bottom' } } };
+
+        if (statusData.length) {
+            new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: statusData.map(x => x.label),
+                    datasets: [{ data: statusData.map(x => x.value) }]
+                },
+                options: { ...chartDefaults, plugins: { title: { display: true, text: 'Cases by status' } } }
+            });
+        }
+        if (categoryData.length) {
+            new Chart(document.getElementById('categoryChart'), {
+                type: 'bar',
+                data: {
+                    labels: categoryData.map(x => x.label),
+                    datasets: [{ label: 'Cases', data: categoryData.map(x => x.value) }]
+                },
+                options: { ...chartDefaults, plugins: { title: { display: true, text: 'Cases by category' } } }
+            });
+        }
+        if (departmentData.length) {
+            new Chart(document.getElementById('departmentChart'), {
+                type: 'pie',
+                data: {
+                    labels: departmentData.map(x => x.label),
+                    datasets: [{ data: departmentData.map(x => x.value) }]
+                },
+                options: { ...chartDefaults, plugins: { title: { display: true, text: 'Cases by department' } } }
+            });
+        }
+        if (trendData.length) {
+            new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: trendData.map(x => x.month),
+                    datasets: [
+                        { label: 'Created', data: trendData.map(x => x.created) },
+                        { label: 'Resolved', data: trendData.map(x => x.resolved) }
+                    ]
+                },
+                options: { ...chartDefaults, plugins: { title: { display: true, text: 'Monthly trends' } } }
+            });
+        }
+    </script>
+}

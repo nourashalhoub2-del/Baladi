@@ -46,6 +46,7 @@ public class MunicipalityDbContext : IdentityDbContext<StaffUser>
         entity.Property(item => item.CaseNumber).IsRequired().HasMaxLength(50);
         entity.HasIndex(item => item.CaseNumber).IsUnique();
         entity.Property(item => item.Category).IsRequired().HasMaxLength(100);
+        entity.Property(item => item.Department).IsRequired().HasMaxLength(100);
         entity.Property(item => item.Description).IsRequired().HasMaxLength(2000);
         entity.Property(item => item.Location).IsRequired().HasMaxLength(500);
         entity.Property(item => item.Status).IsRequired().HasDefaultValue(ReportStatus.Submitted);

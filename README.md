@@ -117,7 +117,19 @@ dotnet ef database update AddOutboxMessages --project Baladi.MunicipalityDesk --
 dotnet ef database update AddAspNetCoreIdentity --project Baladi.CitizenPortal --startup-project Baladi.CitizenPortal --context CitizenDbContext
 dotnet ef database update AddAspNetCoreIdentity --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
 dotnet ef database update AddCaseNotesAndHistory --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
+dotnet ef database update AddSuggestedDepartmentToReports --project Baladi.CitizenPortal --startup-project Baladi.CitizenPortal --context CitizenDbContext
+dotnet ef database update AddDepartmentAndAiMetadata --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
 ```
+
+**Dashboard, AI, and SignalR:** see [docs/PLATFORM_FEATURES.md](docs/PLATFORM_FEATURES.md). Live demo script: [docs/DEMO.md](docs/DEMO.md).
+
+Optional AI (User Secrets on CitizenPortal only):
+
+```powershell
+dotnet user-secrets set "AiClassification:ApiKey" "<OPENAI_COMPATIBLE_API_KEY>" --project Baladi.CitizenPortal
+```
+
+Staff default URL after login: [Dashboard](http://localhost:5292/Dashboard). Citizen complaints: [Reports](http://localhost:5128/Reports).
 
 Citizens may edit or cancel their own reports only while status is **Submitted**; changes publish through the transactional outbox (`ReportDetailsChanged`, `ReportCancelled`). Internal case notes and history exist only in **BaladiMunicipalityDB** and are not exposed to CitizenPortal.
 
@@ -245,7 +257,7 @@ Check the matching Reports or Cases row in that same database. A non-null Publis
 - **Historical tooling:** Task6's standalone service verification project now compiles and passes with outbox assertions. Its old live result file is historical, and older web scripts still assume pre-outbox timing and local tool locations; those scripts are not current live-test evidence.
 - **Citizen ownership:** reports created before the Identity migration may have a null `CitizenUserId` and will not appear in any citizen account until backfilled. Pre-migration anonymous reports are not automatically assigned.
 - **Staff accounts:** only admins can create staff users through MunicipalityDesk. There is no public staff registration endpoint.
-- **Eventual consistency:** retries can reorder events; latest status versions converge, but no full intermediate transition history is retained. UI refresh is needed to see received changes.
+- **Eventual consistency:** retries can reorder events; latest status versions converge. Citizen and staff UIs also use SignalR for live badges; full intermediate transition history is not retained on the citizen side.
 - **Clock dependence:** status timestamps assume reasonably synchronized UTC clocks. Clock rollback can make a newer version fail timestamp validation and enter a DLQ.
 - **Operational work remains:** no automatic DLQ replay, alerts, outbox cleanup, permanent-publish-failure dashboard, reconciliation or historical-report backfill. Published rows and retained failures accumulate. Data backups/retention need an operational policy.
 - **Throughput and availability:** dispatch is serialized per database and holds a SQL transaction during a broker attempt. Sustained new traffic can delay older backed-off messages. A single broker/container and local SQL instances are not a high-availability deployment.
@@ -256,6 +268,6 @@ Check the matching Reports or Cases row in that same database. A non-null Publis
 
 The supplied core architecture checklist is implemented in source; runtime evidence and remaining manual checks are detailed in [the final review](verification/Task7C/ArchitectureReview.md). The original professor rubric is not present in this checkout, so requirements beyond the supplied list cannot be certified.
 
-The suggested minimum of **four business message types is unfinished: two of four exist**. At least two additional business events belong to the next phase. Retry queues, DLQs and the outbox do not count as additional business message types.
+**Four business message types** are implemented: `ReportCreated`, `CaseStatusChanged`, `ReportDetailsChanged`, and `ReportCancelled`. Retry queues, DLQs and the outbox are infrastructure, not additional business types.
 
 Potential future municipal features include employee/department assignment, citizen feedback, attachments, notifications, authenticated roles, an audit history and municipal dashboards. Possible future contracts such as CaseAssigned and CitizenFeedbackSubmitted are proposals only; they are not implemented. Task7C adds documentation and verification, not these features.

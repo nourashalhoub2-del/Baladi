@@ -3,6 +3,7 @@ using Baladi.CitizenPortal.Services;
 using Baladi.MunicipalityDesk.Data;
 using Baladi.MunicipalityDesk.Repositories;
 using Baladi.MunicipalityDesk.Services;
+using NoOpStaffRealtimeNotifier = Baladi.MunicipalityDesk.Services.NoOpStaffRealtimeNotifier;
 using Baladi.SharedContracts.Enums;
 using Baladi.SharedContracts.Messages;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,7 @@ var caseService = new CaseService(
         CaseStatusChangedRoutingKey = "case.status.changed"
     }),
     new CaseHistoryService(new CaseHistoryRepository(context)),
+    new NoOpStaffRealtimeNotifier(),
     NullLogger<CaseService>.Instance);
 
 var reportId = caseRepo.Row.ReportId;
@@ -80,6 +82,7 @@ sealed class Phase21CaseRepository : ICaseRepository
         ReportId = Guid.NewGuid(),
         CaseNumber = "BAL-PHASE21",
         Category = "Other",
+        Department = "General Services",
         Description = "Original",
         Location = "Original",
         Status = ReportStatus.Submitted,
@@ -117,6 +120,7 @@ sealed class Phase21CaseRepository : ICaseRepository
         ReportId = Row.ReportId,
         CaseNumber = Row.CaseNumber,
         Category = Row.Category,
+        Department = Row.Department,
         Description = Row.Description,
         Location = Row.Location,
         Status = Row.Status,

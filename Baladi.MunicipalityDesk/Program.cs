@@ -1,15 +1,16 @@
 using Baladi.MunicipalityDesk.Configuration;
 using Baladi.MunicipalityDesk.Data;
+using Baladi.MunicipalityDesk.Hubs;
 using Baladi.MunicipalityDesk.Messaging;
 using Baladi.MunicipalityDesk.Models;
 using Baladi.MunicipalityDesk.Repositories;
 using Baladi.MunicipalityDesk.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
 
 builder.Services.Configure<SeedAdminOptions>(builder.Configuration.GetSection(SeedAdminOptions.SectionName));
 
@@ -66,6 +67,9 @@ builder.Services.AddScoped<ICaseNoteRepository, CaseNoteRepository>();
 builder.Services.AddScoped<ICaseHistoryRepository, CaseHistoryRepository>();
 builder.Services.AddScoped<ICaseNoteService, CaseNoteService>();
 builder.Services.AddScoped<ICaseHistoryService, CaseHistoryService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<CaseExportService>();
+builder.Services.AddSingleton<IStaffRealtimeNotifier, StaffRealtimeNotifier>();
 builder.Services.AddScoped<StaffIdentitySeeder>();
 
 var app = builder.Build();
@@ -92,6 +96,8 @@ app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+    pattern: "{controller=Dashboard}/{action=Index}/{id?}");
+
+app.MapHub<StaffCasesHub>("/hubs/staff-cases");
 
 app.Run();

@@ -9,8 +9,13 @@ namespace Baladi.CitizenPortal.Services;
 public sealed class ReportStatusService : IReportStatusService
 {
     private readonly IReportRepository _repository;
+    private readonly ICitizenRealtimeNotifier _notifier;
 
-    public ReportStatusService(IReportRepository repository) => _repository = repository;
+    public ReportStatusService(IReportRepository repository, ICitizenRealtimeNotifier notifier)
+    {
+        _repository = repository;
+        _notifier = notifier;
+    }
 
     public async Task<bool> ApplyAsync(CaseStatusChanged message, CancellationToken cancellationToken = default)
         => await ProcessAsync(message, cancellationToken) == StatusProcessingResult.Applied;
@@ -57,6 +62,9 @@ public sealed class ReportStatusService : IReportStatusService
             // The municipality is authoritative. A newer resulting status may skip missing versions.
             if (await _repository.TryApplyStatusAsync(message, report.Version, cancellationToken))
             {
+                await _notifier.NotifyReportStatusChangedAsync(
+                    report.CitizenUserId, report.ReportId, report.CaseNumber, message.Status, message.Version,
+                    cancellationToken);
                 return StatusProcessingResult.Applied;
             }
             // Another scope changed the row. Read again before deciding whether this event is stale.

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Baladi.SharedContracts;
 
 namespace Baladi.CitizenPortal.ViewModels;
 
@@ -7,15 +8,7 @@ public class CreateReportViewModel
     [Required(ErrorMessage = "Please open a new report form and try again.")]
     public string SubmissionToken { get; set; } = string.Empty;
 
-    public static IReadOnlyList<string> Categories { get; } = Array.AsReadOnly(new[]
-    {
-        "Pothole",
-        "Noise Complaint",
-        "Missed Garbage Collection",
-        "Broken Streetlight",
-        "Water Leak",
-        "Other"
-    });
+    public static IReadOnlyList<string> Categories => ComplaintCategoryCatalog.Categories;
 
     [Required(ErrorMessage = "Please select a category.")]
     [StringLength(100, ErrorMessage = "Category must be 100 characters or fewer.")]
@@ -29,6 +22,9 @@ public class CreateReportViewModel
     [Required(ErrorMessage = "Please enter the location.")]
     [StringLength(500, ErrorMessage = "Location must be 500 characters or fewer.")]
     public string Location { get; set; } = string.Empty;
+
+    [StringLength(100)]
+    public string? SuggestedDepartment { get; set; }
 
     public static ValidationResult? ValidateCategory(string? category)
     {

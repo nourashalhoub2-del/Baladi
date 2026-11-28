@@ -1,4 +1,6 @@
+using Baladi.CitizenPortal.Configuration;
 using Baladi.CitizenPortal.Data;
+using Baladi.CitizenPortal.Hubs;
 using Baladi.CitizenPortal.Messaging;
 using Baladi.CitizenPortal.Models;
 using Baladi.CitizenPortal.Repositories;
@@ -10,6 +12,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddDataProtection();
+builder.Services.AddSignalR();
+builder.Services.AddHttpClient();
+builder.Services.Configure<AiClassificationOptions>(builder.Configuration.GetSection(AiClassificationOptions.SectionName));
+builder.Services.AddScoped<IComplaintClassificationService, ComplaintClassificationService>();
+builder.Services.AddSingleton<ICitizenRealtimeNotifier, CitizenRealtimeNotifier>();
 
 builder.Services.AddIdentity<CitizenUser, IdentityRole>(options =>
     {
@@ -79,5 +86,7 @@ app.UseAuthorization();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.MapHub<ReportUpdatesHub>("/hubs/reports");
 
 app.Run();

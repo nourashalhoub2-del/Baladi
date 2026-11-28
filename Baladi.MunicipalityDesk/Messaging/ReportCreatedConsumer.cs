@@ -19,6 +19,16 @@ public sealed class ReportCreatedConsumer : ReliableConsumer<ReportCreated>
         CancellationToken cancellationToken)
     {
         var service = services.GetRequiredService<ICaseService>();
-        return await service.CreateFromReportAsync(message, cancellationToken) ? "Created" : "Duplicate";
+        var created = await service.CreateFromReportAsync(message, cancellationToken);
+        if (created)
+        {
+            var notifier = services.GetRequiredService<IStaffRealtimeNotifier>();
+            var department = Baladi.SharedContracts.DepartmentCatalog.ResolveDepartment(message.Category);
+            await notifier.NotifyNewCaseAsync(message.ReportId, message.CaseNumber, message.Category, department,
+                cancellationToken);
+            await notifier.NotifyDashboardRefreshAsync(cancellationToken);
+        }
+
+        return created ? "Created" : "Duplicate";
     }
 }
