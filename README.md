@@ -87,9 +87,13 @@ Both projects already declare separate UserSecretsId values. In Development, set
 ```powershell
 dotnet user-secrets set "RabbitMq:Password" "<RABBITMQ_PASSWORD>" --project Baladi.CitizenPortal
 dotnet user-secrets set "RabbitMq:Password" "<RABBITMQ_PASSWORD>" --project Baladi.MunicipalityDesk
+dotnet user-secrets set "RabbitMq:UserName" "baladi" --project Baladi.CitizenPortal
+dotnet user-secrets set "RabbitMq:UserName" "baladi" --project Baladi.MunicipalityDesk
 dotnet user-secrets set "SeedAdmin:Email" "admin@baladi.local" --project Baladi.MunicipalityDesk
 dotnet user-secrets set "SeedAdmin:Password" "<STRONG_LOCAL_ADMIN_PASSWORD>" --project Baladi.MunicipalityDesk
 ```
+
+MunicipalityDesk **requires** the same `RabbitMq:Password` (and recommended `SeedAdmin:*`) as CitizenPortal. Without them, the desk app exits at startup and no cases are consumed.
 
 CitizenPortal uses ASP.NET Core Identity for citizen self-registration and sign-in. MunicipalityDesk uses a separate Identity store for staff with roles **Admin**, **Manager**, and **Staff**. The first admin is created only when `SeedAdmin:Email` and `SeedAdmin:Password` are configured and no matching account exists. Citizens only see reports whose `CitizenUserId` matches the signed-in account; ownership is set server-side when a report is created.
 

@@ -217,7 +217,8 @@ try
             Check(message.BasicProperties.Headers is { } h && C.ConsumerFailurePolicy.HeaderText(h["x-test-run"]) == run
                 && C.ConsumerFailurePolicy.HeaderText(h["x-baladi-original-routing-key"]) == dir.Key
                 && h.ContainsKey("x-baladi-failure-reason") && h.ContainsKey("x-baladi-failed-at-utc"), "DLQ preserves custom headers and safe diagnostics in " + dir.Name);
-            var count = C.ConsumerFailurePolicy.ReadRetryCount(message.BasicProperties, C.RabbitMqReliabilityTopology.RetryQueue(dir.Queue));
+            var count = C.ConsumerFailurePolicy.ReadRetryCount(message.BasicProperties,
+                C.RabbitMqReliabilityTopology.RetryQueue(dir.Queue, dir.Key));
             var exhaustedMessage = exhausted.Any(x => x.MessageId == message.BasicProperties.MessageId);
             Check(count == (exhaustedMessage ? 3 : 0), "DLQ retry count distinguishes permanent failure from exhaustion");
             retained.Add(new RetainedFailure(dir.Name, message.BasicProperties.MessageId!, message.BasicProperties.CorrelationId!, count,
@@ -226,7 +227,7 @@ try
         // Diagnostic inspection only. Leave EVERY failed synthetic message in its DLQ.
         foreach (var message in held) await inspect.BasicNackAsync(message.DeliveryTag, false, true, token);
         await WaitQueue(inspect, dir.Queue, q => q.MessageCount == 0, token);
-        await WaitQueue(inspect, C.RabbitMqReliabilityTopology.RetryQueue(dir.Queue), q => q.MessageCount == 0, token);
+        await WaitQueue(inspect, C.RabbitMqReliabilityTopology.RetryQueue(dir.Queue, dir.Key), q => q.MessageCount == 0, token);
     }
     Check(cases.Rows[normalReport.ReportId].Version == 4 && cases.Rows[normalReport.ReportId].Status == ReportStatus.Resolved,
         "Duplicate/conflicting ReportCreated did not reset an existing case status");
@@ -237,7 +238,7 @@ try
 
     // Test mandatory forwarding failure on isolated verification topology, never production bindings.
     var retryExchange = C.RabbitMqReliabilityTopology.RetryExchange(co.ExchangeName);
-    var retryQueue = C.RabbitMqReliabilityTopology.RetryQueue(co.MunicipalityQueue);
+    var retryQueue = C.RabbitMqReliabilityTopology.RetryQueue(co.MunicipalityQueue, co.ReportCreatedRoutingKey);
     await inspect.QueueUnbindAsync(retryQueue, retryExchange, co.ReportCreatedRoutingKey, cancellationToken: token);
     var forwardFailure = NewReport(); cases.Faults.FailuresBeforeSuccess[forwardFailure.ReportId] = 2;
     try

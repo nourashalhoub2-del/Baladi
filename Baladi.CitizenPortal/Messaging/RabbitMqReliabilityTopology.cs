@@ -7,7 +7,8 @@ public static class RabbitMqReliabilityTopology
     public static string RetryExchange(string eventsExchange) => eventsExchange + ".retry";
     public static string DeadLetterExchange(string eventsExchange) => eventsExchange + ".deadletter";
     private static string Stem(string queue) => queue.EndsWith(".queue", StringComparison.Ordinal) ? queue[..^6] : queue;
-    public static string RetryQueue(string queue) => Stem(queue) + ".retry.queue";
+    public static string RetryQueue(string queue, string routingKey) =>
+        $"{Stem(queue)}.{routingKey.Replace(".", "_")}.retry.queue";
     public static string DeadLetterQueue(string queue) => Stem(queue) + ".dlq";
 
     public static async Task DeclareAsync(IChannel channel, RabbitMqOptions options, CancellationToken cancellationToken)
@@ -35,9 +36,10 @@ public static class RabbitMqReliabilityTopology
                 ["x-dead-letter-strategy"] = "at-least-once",
                 ["x-overflow"] = "reject-publish"
             };
-            await channel.QueueDeclareAsync(RetryQueue(queue), durable: true, exclusive: false,
+            var retryQueue = RetryQueue(queue, key);
+            await channel.QueueDeclareAsync(retryQueue, durable: true, exclusive: false,
                 autoDelete: false, arguments: retryArguments, cancellationToken: cancellationToken);
-            await channel.QueueBindAsync(RetryQueue(queue), RetryExchange(options.ExchangeName), key,
+            await channel.QueueBindAsync(retryQueue, RetryExchange(options.ExchangeName), key,
                 cancellationToken: cancellationToken);
             await channel.QueueDeclareAsync(DeadLetterQueue(queue), durable: true, exclusive: false,
                 autoDelete: false, arguments: new Dictionary<string, object?> { ["x-queue-type"] = "quorum" },

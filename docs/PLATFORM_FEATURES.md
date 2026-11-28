@@ -70,8 +70,11 @@ Existing RabbitMQ and `SeedAdmin` secrets remain as documented in `README.md`.
 | `verification/Task7A --outbox-only` | **25** checks PASS |
 | `verification/Phase21` | **10** checks PASS |
 | `dotnet build Baladi.sln` | PASS (0 warnings/errors) |
+| `verification/E2E/Invoke-BaladiSmoke.ps1` | PASS (live SQL + RabbitMQ; both apps running) |
 
-Live RabbitMQ integration (`Task7A` full lifecycle) requires a running broker on `localhost:5672` — not executed in environments without Docker/RabbitMQ.
+Retry queues are **per routing key** (e.g. `municipality.cases.report_created.retry.queue`) so multi-event work queues declare without `PRECONDITION_FAILED` conflicts.
+
+Live RabbitMQ integration (`Task7A` full lifecycle) requires a running broker and should run with **both MVC apps stopped** to avoid consumer contention on shared queues.
 
 ## System architecture
 
