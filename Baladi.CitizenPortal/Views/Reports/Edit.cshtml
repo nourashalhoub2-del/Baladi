@@ -1,11 +1,15 @@
 @model Baladi.CitizenPortal.ViewModels.EditReportViewModel
 @{
     ViewData["Title"] = "Edit report";
+    ViewData["BaladiShell"] = "app";
 }
 
-<h1 class="mb-3">Edit report @Model.CaseNumber</h1>
-<p class="text-muted">You can edit only while the report is still submitted and not yet processed by the municipality.</p>
+<div class="baladi-card p-3 mb-3">
+    <h1 class="h3 mb-1">Edit report @Model.CaseNumber</h1>
+    <p class="baladi-muted mb-0">You can edit only while the report is still submitted and not yet processed by the municipality.</p>
+</div>
 
+<div class="baladi-card p-4 col-lg-8">
 <form asp-action="Edit" method="post">
     <input type="hidden" asp-for="ReportId" />
     <input type="hidden" asp-for="ExpectedVersion" />
@@ -13,22 +17,23 @@
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     <div class="mb-3">
         <label asp-for="Category" class="form-label"></label>
-        <select asp-for="Category" asp-items="@(new SelectList(Baladi.CitizenPortal.ViewModels.CreateReportViewModel.Categories))" class="form-select"></select>
+        <select asp-for="Category" asp-items="@(new SelectList(Baladi.CitizenPortal.ViewModels.CreateReportViewModel.Categories))" class="form-select baladi-form-control"></select>
         <span asp-validation-for="Category" class="text-danger"></span>
     </div>
     <div class="mb-3">
         <label asp-for="Description" class="form-label"></label>
-        <textarea asp-for="Description" class="form-control" rows="6"></textarea>
+        <textarea asp-for="Description" class="form-control baladi-form-control" rows="6"></textarea>
         <span asp-validation-for="Description" class="text-danger"></span>
     </div>
     <div class="mb-3">
         <label asp-for="Location" class="form-label"></label>
-        <input asp-for="Location" class="form-control" />
+        <input asp-for="Location" class="form-control baladi-form-control" />
         <span asp-validation-for="Location" class="text-danger"></span>
     </div>
-    <button type="submit" class="btn btn-primary">Save changes</button>
+    <button type="submit" class="baladi-btn-primary">Save changes</button>
     <a asp-action="Details" asp-route-id="@Model.ReportId" class="btn btn-outline-secondary">Cancel</a>
 </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

@@ -1,8 +1,165 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model Baladi.CitizenPortal.ViewModels.HomeLandingViewModel
+@using Baladi.CitizenPortal.Models
+@using Baladi.SharedContracts
+@{
+    ViewData["Title"] = "Home";
+    ViewData["BaladiShell"] = "landing";
+    var categories = ComplaintCategoryCatalog.Categories;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="baladi-landing-hero">
+    <div class="baladi-landing-hero-inner">
+        <p class="small text-uppercase mb-2" style="letter-spacing:.12em;opacity:.9;">Lebanese municipal digital services</p>
+        <h1>Your voice in local government — report, track, and resolve community issues.</h1>
+        <p class="lead">Baladi connects citizens with municipal departments for potholes, lighting, water, waste collection, and more — with transparent status updates in real time.</p>
+        <div class="baladi-hero-actions">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Reports" asp-action="Create" class="baladi-btn-accent">Submit a Complaint</a>
+                <a asp-controller="Reports" asp-action="Index" class="baladi-btn-ghost-light">Track My Complaints</a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Register" class="baladi-btn-accent">Submit a Complaint</a>
+                <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Index", "Reports")" class="baladi-btn-ghost-light">Track a Complaint</a>
+            }
+        </div>
+    </div>
+</section>
+
+<div class="baladi-stats-strip">
+    <div class="baladi-stat-pill">
+        <div class="num">@Model.TotalComplaints</div>
+        <div class="lbl">Complaints filed</div>
+    </div>
+    <div class="baladi-stat-pill">
+        <div class="num">@Model.ResolvedCount</div>
+        <div class="lbl">Resolved cases</div>
+    </div>
+    <div class="baladi-stat-pill">
+        <div class="num">@Model.ActiveCount</div>
+        <div class="lbl">Active in progress</div>
+    </div>
+    <div class="baladi-stat-pill">
+        <div class="num">@Model.RegisteredCitizens</div>
+        <div class="lbl">Registered citizens</div>
+    </div>
 </div>
+
+<section class="baladi-landing-section">
+    <div class="baladi-section-title">
+        <h2>Municipal announcements</h2>
+        <p class="baladi-muted mb-0">Notices published by the municipality in this language.</p>
+    </div>
+    @if (Model.Announcements.Count == 0)
+    {
+        if (Model.AnnouncementsInOtherLanguages.Count > 0)
+        {
+            <p class="baladi-muted">No announcements are published in this language. Published notices are available in @string.Join(", ", Model.AnnouncementsInOtherLanguages). Change the website language to read them.</p>
+        }
+        else
+        {
+            <p class="baladi-muted">No announcements are published in this language.</p>
+        }
+    }
+    @foreach (var item in Model.Announcements)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        <article class="baladi-card p-4 mb-3">
+            <p class="small text-uppercase baladi-muted mb-1">@item.Kind</p>
+            <h3 class="h5">@CivicText.Choose(item.TitleEn, item.TitleAr, item.TitleFr, culture)</h3>
+            <p class="mb-0">@CivicText.Choose(item.BodyEn, item.BodyAr, item.BodyFr, culture)</p>
+        </article>
+    }
+    <a asp-controller="PublicInfo" asp-action="Announcements">All announcements</a>
+</section>
+
+<section class="baladi-landing-section">
+    <div class="baladi-section-title">
+        <h2>Municipal services</h2>
+        <p class="baladi-muted mb-0">Published by the municipality. Fees and document lists are shown only when staff enter them.</p>
+    </div>
+    <div class="baladi-service-grid">
+        @{
+            var serviceCulture = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        }
+        @foreach (var service in Model.Services)
+        {
+            <article class="baladi-service-card">
+                <h3 class="h6 fw-bold">@CivicText.Choose(service.NameEn, service.NameAr, service.NameFr, serviceCulture)</h3>
+                <p class="baladi-muted small mb-0">@CivicText.Choose(service.SummaryEn, service.SummaryAr, service.SummaryFr, serviceCulture)</p>
+            </article>
+        }
+    </div>
+    <a asp-controller="PublicInfo" asp-action="Services">All services</a>
+</section>
+
+<section class="baladi-landing-section">
+    <div class="baladi-section-title">
+        <h2>Complaint categories</h2>
+        <p class="baladi-muted mb-0">Report issues in your neighborhood — departments receive structured cases automatically.</p>
+    </div>
+    <div class="baladi-service-grid">
+        @foreach (var category in categories)
+        {
+            var count = Model.TopCategories.FirstOrDefault(c => c.Name == category)?.Count ?? 0;
+            <article class="baladi-service-card">
+                <div class="baladi-service-icon">@(category.Length > 0 ? category[0] : '?')</div>
+                <h3 class="h6 fw-bold">@category</h3>
+                <p class="baladi-muted small mb-2">Submit details and location so the right municipal team can respond.</p>
+                @if (count > 0)
+                {
+                    <span class="badge text-bg-light border">@count reports in platform</span>
+                }
+            </article>
+        }
+    </div>
+</section>
+
+<section class="baladi-landing-section" style="padding-top:1rem;">
+    <div class="baladi-section-title">
+        <h2>How Baladi works</h2>
+        <p class="baladi-muted mb-0">A simple, transparent path from complaint to resolution.</p>
+    </div>
+    <div class="baladi-steps">
+        <div class="baladi-step-card">
+            <h3 class="h6 fw-bold">Create your account</h3>
+            <p class="baladi-muted small mb-0">Register securely to submit and track complaints linked to your identity.</p>
+        </div>
+        <div class="baladi-step-card">
+            <h3 class="h6 fw-bold">Describe the issue</h3>
+            <p class="baladi-muted small mb-0">Choose a category, add location and details. AI can suggest department routing.</p>
+        </div>
+        <div class="baladi-step-card">
+            <h3 class="h6 fw-bold">Municipality processes</h3>
+            <p class="baladi-muted small mb-0">Staff receive your case, assign departments, and update status as work progresses.</p>
+        </div>
+        <div class="baladi-step-card">
+            <h3 class="h6 fw-bold">Track to resolution</h3>
+            <p class="baladi-muted small mb-0">Follow live status changes on your dashboard and get notified when updates occur.</p>
+        </div>
+    </div>
+</section>
+
+<section class="baladi-landing-section">
+    <div class="row g-3 align-items-stretch">
+        <div class="col-lg-7">
+            <div class="baladi-card p-4 h-100">
+                <h2 class="h5 fw-bold">Built for trust and transparency</h2>
+                <ul class="baladi-muted mb-0">
+                    <li>Every complaint receives a unique case number for follow-up.</li>
+                    <li>Status syncs between citizen portal and municipality desk.</li>
+                    <li>SignalR delivers real-time updates when your case changes.</li>
+                    <li>Your data stays tied to your account — only you see your complaints.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="baladi-card p-4 h-100" style="background:var(--baladi-green-light);border:none;">
+                <h2 class="h5 fw-bold text-success">Ready to start?</h2>
+                <p class="small mb-3">Join citizens using Baladi to improve streets, utilities, and public spaces in Lebanon.</p>
+                <a asp-controller="Reports" asp-action="Create" class="baladi-btn-primary d-inline-block">Submit a Complaint</a>
+            </div>
+        </div>
+    </div>
+</section>

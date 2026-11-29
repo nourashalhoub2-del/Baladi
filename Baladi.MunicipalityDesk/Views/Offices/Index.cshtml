@@ -1,0 +1,45 @@
+@using Baladi.MunicipalityDesk.Models
+@using Baladi.MunicipalityDesk.Security
+@{
+    ViewData["Title"] = "Offices";
+    var offices = (IReadOnlyList<MunicipalOffice>)ViewBag.Offices;
+    var hours = (IReadOnlyList<MunicipalOfficeHour>)ViewBag.Hours;
+    var closures = (IReadOnlyList<MunicipalOfficeClosure>)ViewBag.Closures;
+    var canEdit = User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Manager);
+    string Day(int day) => day switch { 0 => "Sunday", 1 => "Monday", 2 => "Tuesday", 3 => "Wednesday", 4 => "Thursday", 5 => "Friday", _ => "Saturday" };
+}
+<h1 class="h3">Office hours</h1>
+<p class="baladi-muted">Times are Lebanon local time. Address text stays empty until staff enter a real address.</p>
+@foreach (var office in offices)
+{
+    <h2 class="h5">@office.NameEn / @office.NameAr / @office.NameFr</h2>
+    <p>@(string.IsNullOrWhiteSpace(office.AddressEn) ? "Address not published." : office.AddressEn)</p>
+    @foreach (var hour in hours.Where(item => item.OfficeId == office.OfficeId))
+    {
+        <form asp-action="SaveHour" method="post" class="row g-2 align-items-end border-bottom py-2">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="hourId" value="@hour.HourId" />
+            <div class="col-md-2"><strong>@Day(hour.DayOfWeek)</strong></div>
+            <div class="col-md-1"><label class="form-label">Closed</label>@if (hour.IsClosed) { <input type="checkbox" name="isClosed" value="true" checked="checked" /> } else { <input type="checkbox" name="isClosed" value="true" /> }</div>
+            <div class="col-md-2"><label class="form-label">Opens</label><input class="form-control" name="opens" value="@hour.Opens" /></div>
+            <div class="col-md-2"><label class="form-label">Closes</label><input class="form-control" name="closes" value="@hour.Closes" /></div>
+            <div class="col-md-1"><label class="form-label">Break</label><input class="form-control" name="breakStarts" value="@hour.BreakStarts" /></div>
+            <div class="col-md-1"><label class="form-label">Until</label><input class="form-control" name="breakEnds" value="@hour.BreakEnds" /></div>
+            <div class="col-md-1"><label class="form-label">Minutes</label><input class="form-control" name="slotMinutes" value="@hour.SlotMinutes" /></div>
+            <div class="col-md-1"><label class="form-label">Capacity</label><input class="form-control" name="capacity" value="@hour.Capacity" /></div>
+            @if (canEdit) { <div class="col-md-1"><button class="btn btn-sm btn-outline-success" type="submit">Save</button></div> }
+        </form>
+    }
+    @if (canEdit)
+    {
+        <form asp-action="CloseDay" method="post" class="row g-2 mt-2">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="officeId" value="@office.OfficeId" />
+            <div class="col-md-3"><input type="date" name="date" class="form-control" required /></div>
+            <div class="col-md-5"><input name="reason" class="form-control" placeholder="Holiday or closure reason" required /></div>
+            <div class="col-md-2"><button class="btn btn-outline-danger" type="submit">Add closed day</button></div>
+        </form>
+    }
+}
+<h2 class="h6 mt-4">Closed days</h2>
+@foreach (var closure in closures) { <p>@closure.Date.ToString("yyyy-MM-dd") — @closure.Reason</p> }

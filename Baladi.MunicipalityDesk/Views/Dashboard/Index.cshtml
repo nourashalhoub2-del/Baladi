@@ -1,132 +1,214 @@
 @model Baladi.MunicipalityDesk.ViewModels.DashboardViewModel
+@using Baladi.SharedContracts.Enums
 @{
     ViewData["Title"] = "Dashboard";
     var departments = (IReadOnlyList<string>)ViewBag.Departments!;
     var categories = (IReadOnlyList<string>)ViewBag.Categories!;
+    var welcome = User.Identity?.Name ?? "Admin";
 }
 
-<h1 class="baladi-page-title">Municipal dashboard</h1>
+<div class="baladi-hero baladi-hero-scenic">
+    <div class="baladi-hero-inner">
+        <h1>Welcome, @welcome</h1>
+        <p>Municipality Desk — Case Management &amp; Services</p>
+    </div>
+</div>
 
-<form method="get" class="row g-3 baladi-filter-card mb-4">
-    <div class="col-md-3">
-        <label class="form-label">From (UTC)</label>
-        <input type="date" name="FromUtc" value="@(Model.Filter.FromUtc?.ToString("yyyy-MM-dd"))" class="form-control" />
+<form method="get" class="baladi-card baladi-filter-bar" id="analytics">
+    <div>
+        <label class="form-label small">From (UTC)</label>
+        <input type="date" name="FromUtc" value="@(Model.Filter.FromUtc?.ToString("yyyy-MM-dd"))" class="form-control baladi-form-control" />
     </div>
-    <div class="col-md-3">
-        <label class="form-label">To (UTC)</label>
-        <input type="date" name="ToUtc" value="@(Model.Filter.ToUtc?.ToString("yyyy-MM-dd"))" class="form-control" />
+    <div>
+        <label class="form-label small">To (UTC)</label>
+        <input type="date" name="ToUtc" value="@(Model.Filter.ToUtc?.ToString("yyyy-MM-dd"))" class="form-control baladi-form-control" />
     </div>
-    <div class="col-md-3">
-        <label class="form-label">Department</label>
-        <select name="Department" class="form-select">
-            <option value="">All departments</option>
+    <div>
+        <label class="form-label small">Department</label>
+        <select name="Department" class="form-select baladi-form-control">
+            <option value="">All</option>
             @foreach (var department in departments)
             {
                 <option value="@department" selected="@(Model.Filter.Department == department)">@department</option>
             }
         </select>
     </div>
-    <div class="col-md-3">
-        <label class="form-label">Category</label>
-        <select name="Category" class="form-select">
-            <option value="">All categories</option>
+    <div>
+        <label class="form-label small">Category</label>
+        <select name="Category" class="form-select baladi-form-control">
+            <option value="">All</option>
             @foreach (var category in categories)
             {
                 <option value="@category" selected="@(Model.Filter.Category == category)">@category</option>
             }
         </select>
     </div>
-    <div class="col-12">
-        <button type="submit" class="btn btn-primary">Apply filters</button>
+    <div class="d-flex gap-2">
+        <button type="submit" class="baladi-btn-primary">Apply</button>
         <a asp-action="ExportExcel"
            asp-route-FromUtc="@Model.Filter.FromUtc?.ToString("yyyy-MM-dd")"
            asp-route-ToUtc="@Model.Filter.ToUtc?.ToString("yyyy-MM-dd")"
            asp-route-Department="@Model.Filter.Department"
            asp-route-Category="@Model.Filter.Category"
-           class="btn btn-outline-success">Export Excel</a>
+           class="btn btn-outline-success">Excel</a>
         <a asp-action="ExportPdf"
            asp-route-FromUtc="@Model.Filter.FromUtc?.ToString("yyyy-MM-dd")"
            asp-route-ToUtc="@Model.Filter.ToUtc?.ToString("yyyy-MM-dd")"
            asp-route-Department="@Model.Filter.Department"
            asp-route-Category="@Model.Filter.Category"
-           class="btn btn-outline-secondary">Export PDF</a>
+           class="btn btn-outline-secondary">PDF</a>
     </div>
 </form>
 
-<div id="dashboard-kpis" class="row g-3 mb-4">
-    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Total</span><strong>@Model.TotalCases</strong></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Submitted</span><strong>@Model.SubmittedCount</strong></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Under review</span><strong>@Model.PendingReviewCount</strong></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>In progress</span><strong>@Model.InProgressCount</strong></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Resolved</span><strong>@Model.ResolvedCount</strong></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="baladi-kpi"><span>Rejected / Cancelled</span><strong>@(Model.RejectedCount + Model.CancelledCount)</strong></div></div>
+<div class="baladi-card p-3 mb-3">
+    <div class="row">
+        <div class="col">Today's appointments: @Model.TodayAppointments</div>
+        <div class="col">Upcoming: @Model.UpcomingAppointments</div>
+        <div class="col">Outstanding payments: @Model.OutstandingPayments</div>
+        <div class="col">Successful payments: @Model.SuccessfulPayments</div>
+        <div class="col">Failed payments: @Model.FailedPayments</div>
+        <div class="col">Cancelled payments: @Model.CancelledPayments</div>
+        <div class="col">Open appointment slots today: @Model.AppointmentSlotsAvailable / @Model.AppointmentSlotsToday</div>
+        @foreach (var slice in Model.RevenueByCategory)
+        {
+            <div class="col">@slice.Category @slice.Currency: @slice.Amount.ToString("0.00") (@slice.Count)</div>
+        }
+        <div class="col">Pending applications: @Model.PendingApplications</div>
+        <div class="col">Services: @Model.ActiveServices</div>
+        <div class="col">Announcements: @Model.PublishedAnnouncements</div>
+    </div>
+    <a asp-controller="Assistant" asp-action="Index">Staff assistant</a>
+</div>
+<div class="baladi-kpi-row" id="dashboard-kpis">
+    <div class="baladi-kpi-card kpi-green">
+        <div class="label">Total Complaints</div>
+        <div class="value" data-kpi="total">@Model.TotalCases</div>
+    </div>
+    <div class="baladi-kpi-card kpi-amber">
+        <div class="label">Under Review</div>
+        <div class="value">@Model.PendingReviewCount</div>
+    </div>
+    <div class="baladi-kpi-card kpi-green">
+        <div class="label">Resolved</div>
+        <div class="value">@Model.ResolvedCount</div>
+    </div>
+    <div class="baladi-kpi-card kpi-red">
+        <div class="label">Urgent</div>
+        <div class="value">@Model.UrgentCount</div>
+    </div>
 </div>
 
-@if (Model.AverageResolutionHours is double hours)
-{
-    <p class="text-muted">Average resolution time: <strong>@hours.ToString("0.0")</strong> hours (resolved/closed cases in filter).</p>
-}
+<div class="baladi-grid-dashboard">
+    <div class="baladi-card baladi-table-card mb-3 mb-lg-0">
+        <div class="card-head">
+            <h2 class="h5 mb-0">Recent Complaints</h2>
+            <a asp-controller="Cases" asp-action="Index" class="small">View all</a>
+        </div>
+        @if (Model.RecentCases.Count == 0)
+        {
+            <p class="p-3 baladi-muted mb-0">No complaints match the current filters.</p>
+        }
+        else
+        {
+            <table class="baladi-table" id="dashboard-recent-table">
+                <thead>
+                    <tr>
+                        <th>Case #</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Department</th>
+                        <th>Date</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.RecentCases)
+                {
+                    <tr data-case-id="@row.ReportId">
+                        <td>@row.CaseNumber</td>
+                        <td>@row.Category</td>
+                        <td class="text-break">@row.Location</td>
+                        <td><partial name="_PriorityBadge" model="row.Priority" /></td>
+                        <td data-status-badge><partial name="_StatusBadge" model="row.Status" /></td>
+                        <td>@row.Department</td>
+                        <td>@row.CreatedAtUtc.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <a asp-controller="Cases" asp-action="Details" asp-route-id="@row.ReportId" class="btn btn-sm btn-outline-primary">Details</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
 
-@if (Model.TotalCases == 0)
-{
-    <div class="alert alert-info">No cases match the current filters.</div>
-}
-else
-{
-    <div class="row g-4">
-        <div class="col-lg-4">
-            <canvas id="statusChart" height="220"></canvas>
+    <div class="d-flex flex-column gap-3">
+        <div class="baladi-card baladi-chart-card">
+            <h3>Complaints by Category</h3>
+            <canvas id="categoryDonut" height="200"></canvas>
         </div>
-        <div class="col-lg-4">
-            <canvas id="categoryChart" height="220"></canvas>
+        <div class="baladi-card baladi-chart-card">
+            <h3>Complaints by Location</h3>
+            @if (Model.LocationChart.Count == 0)
+            {
+                <p class="baladi-muted small mb-0">No location data in filter.</p>
+            }
+            else
+            {
+                <ul class="baladi-location-list">
+                @foreach (var loc in Model.LocationChart)
+                {
+                    <li><span>@loc.Label</span><strong>@loc.Value</strong></li>
+                }
+                </ul>
+            }
         </div>
-        <div class="col-lg-4">
-            <canvas id="departmentChart" height="220"></canvas>
-        </div>
-        <div class="col-12">
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-7">
+        <div class="baladi-card baladi-chart-card">
+            <h3>Monthly Complaints</h3>
             <canvas id="trendChart" height="120"></canvas>
         </div>
     </div>
-}
+    <div class="col-lg-5">
+        <div class="baladi-card baladi-chart-card text-center">
+            <h3>Resolution Rate</h3>
+            <div class="baladi-resolution-ring">
+                <canvas id="resolutionDonut" width="140" height="140"></canvas>
+                <div class="baladi-resolution-value">@Model.ResolutionPercent%</div>
+            </div>
+            <p class="small baladi-muted mb-0 mt-2">Resolved: @Model.ResolvedCount · Pending: @Model.PendingCount</p>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="~/js/baladi-staff-realtime.js" asp-append-version="true"></script>
     <script>
-        const statusData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StatusChart));
+        const brandGreen = '#147A46';
         const categoryData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryChart));
-        const departmentData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DepartmentChart));
         const trendData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyTrend));
-        const chartDefaults = { responsive: true, plugins: { legend: { position: 'bottom' } } };
+        const resolved = @Model.ResolvedCount;
+        const pending = @Model.PendingCount;
 
-        if (statusData.length) {
-            new Chart(document.getElementById('statusChart'), {
+        if (categoryData.length) {
+            new Chart(document.getElementById('categoryDonut'), {
                 type: 'doughnut',
                 data: {
-                    labels: statusData.map(x => x.label),
-                    datasets: [{ data: statusData.map(x => x.value) }]
-                },
-                options: { ...chartDefaults, plugins: { title: { display: true, text: 'Cases by status' } } }
-            });
-        }
-        if (categoryData.length) {
-            new Chart(document.getElementById('categoryChart'), {
-                type: 'bar',
-                data: {
                     labels: categoryData.map(x => x.label),
-                    datasets: [{ label: 'Cases', data: categoryData.map(x => x.value) }]
+                    datasets: [{ data: categoryData.map(x => x.value), backgroundColor: ['#075438','#147A46','#2563eb','#d97706','#718078','#063d2a'] }]
                 },
-                options: { ...chartDefaults, plugins: { title: { display: true, text: 'Cases by category' } } }
-            });
-        }
-        if (departmentData.length) {
-            new Chart(document.getElementById('departmentChart'), {
-                type: 'pie',
-                data: {
-                    labels: departmentData.map(x => x.label),
-                    datasets: [{ data: departmentData.map(x => x.value) }]
-                },
-                options: { ...chartDefaults, plugins: { title: { display: true, text: 'Cases by department' } } }
+                options: {
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        title: { display: true, text: 'Total: ' + categoryData.reduce((a,b)=>a+b.value,0) }
+                    }
+                }
             });
         }
         if (trendData.length) {
@@ -134,12 +216,26 @@ else
                 type: 'line',
                 data: {
                     labels: trendData.map(x => x.month),
-                    datasets: [
-                        { label: 'Created', data: trendData.map(x => x.created) },
-                        { label: 'Resolved', data: trendData.map(x => x.resolved) }
-                    ]
+                    datasets: [{
+                        label: 'Complaints',
+                        data: trendData.map(x => x.created),
+                        borderColor: brandGreen,
+                        backgroundColor: 'rgba(20,122,70,.15)',
+                        fill: true,
+                        tension: .35
+                    }]
                 },
-                options: { ...chartDefaults, plugins: { title: { display: true, text: 'Monthly trends' } } }
+                options: { responsive: true }
+            });
+        }
+        if (resolved + pending > 0) {
+            new Chart(document.getElementById('resolutionDonut'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Resolved', 'Pending'],
+                    datasets: [{ data: [resolved, pending], backgroundColor: ['#147A46', '#dcefe0'] }]
+                },
+                options: { cutout: '72%', plugins: { legend: { display: false } } }
             });
         }
     </script>

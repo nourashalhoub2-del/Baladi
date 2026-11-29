@@ -20,6 +20,17 @@ public class MunicipalityDbContext : IdentityDbContext<StaffUser>
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
+    public DbSet<MunicipalService> MunicipalServices => Set<MunicipalService>();
+
+    public DbSet<MunicipalAnnouncement> MunicipalAnnouncements => Set<MunicipalAnnouncement>();
+    public DbSet<MunicipalOffice> Offices => Set<MunicipalOffice>();
+    public DbSet<MunicipalOfficeHour> OfficeHours => Set<MunicipalOfficeHour>();
+    public DbSet<MunicipalOfficeClosure> OfficeClosures => Set<MunicipalOfficeClosure>();
+    public DbSet<MunicipalAppointment> Appointments => Set<MunicipalAppointment>();
+    public DbSet<MunicipalPayment> Payments => Set<MunicipalPayment>();
+    public DbSet<MunicipalApplication> Applications => Set<MunicipalApplication>();
+    public DbSet<AssistantTurn> AssistantTurns => Set<AssistantTurn>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -86,5 +97,46 @@ public class MunicipalityDbContext : IdentityDbContext<StaffUser>
             .HasForeignKey(item => item.ReportId)
             .HasPrincipalKey(item => item.ReportId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        var service = modelBuilder.Entity<MunicipalService>();
+        service.ToTable("MunicipalServices");
+        service.HasKey(item => item.ServiceId);
+        service.Property(item => item.ServiceId).ValueGeneratedNever();
+        service.Property(item => item.NameEn).IsRequired().HasMaxLength(160);
+        service.Property(item => item.NameAr).IsRequired().HasMaxLength(160);
+        service.Property(item => item.NameFr).IsRequired().HasMaxLength(160);
+        service.Property(item => item.SummaryEn).IsRequired().HasMaxLength(1000);
+        service.Property(item => item.SummaryAr).IsRequired().HasMaxLength(1000);
+        service.Property(item => item.SummaryFr).IsRequired().HasMaxLength(1000);
+
+        var announcement = modelBuilder.Entity<MunicipalAnnouncement>();
+        announcement.ToTable("MunicipalAnnouncements");
+        announcement.HasKey(item => item.AnnouncementId);
+        announcement.Property(item => item.AnnouncementId).ValueGeneratedNever();
+        announcement.Property(item => item.Kind).IsRequired().HasMaxLength(40);
+        announcement.Property(item => item.TitleEn).IsRequired().HasMaxLength(200);
+        announcement.Property(item => item.TitleAr).IsRequired().HasMaxLength(200);
+        announcement.Property(item => item.TitleFr).IsRequired().HasMaxLength(200);
+        announcement.Property(item => item.BodyEn).IsRequired().HasMaxLength(4000);
+        announcement.Property(item => item.BodyAr).IsRequired().HasMaxLength(4000);
+        announcement.Property(item => item.BodyFr).IsRequired().HasMaxLength(4000);
+
+        modelBuilder.Entity<MunicipalOffice>().ToTable("MunicipalOffices").HasKey(item => item.OfficeId);
+        modelBuilder.Entity<MunicipalOffice>().Property(item => item.OfficeId).ValueGeneratedNever();
+        modelBuilder.Entity<MunicipalOfficeHour>().ToTable("MunicipalOfficeHours").HasKey(item => item.HourId);
+        modelBuilder.Entity<MunicipalOfficeHour>().Property(item => item.HourId).ValueGeneratedNever();
+        modelBuilder.Entity<MunicipalOfficeClosure>().ToTable("MunicipalOfficeClosures").HasKey(item => item.ClosureId);
+        modelBuilder.Entity<MunicipalOfficeClosure>().Property(item => item.ClosureId).ValueGeneratedNever();
+        modelBuilder.Entity<MunicipalAppointment>().ToTable("MunicipalAppointments").HasKey(item => item.AppointmentId);
+        modelBuilder.Entity<MunicipalAppointment>().Property(item => item.AppointmentId).ValueGeneratedNever();
+        modelBuilder.Entity<MunicipalAppointment>().HasIndex(item => item.Reference).IsUnique();
+        modelBuilder.Entity<MunicipalPayment>().ToTable("MunicipalPayments").HasKey(item => item.PaymentId);
+        modelBuilder.Entity<MunicipalPayment>().Property(item => item.PaymentId).ValueGeneratedNever();
+        modelBuilder.Entity<MunicipalPayment>().Property(item => item.Amount).HasColumnType("decimal(18,2)");
+        modelBuilder.Entity<MunicipalApplication>().ToTable("MunicipalApplications").HasKey(item => item.ApplicationId);
+        modelBuilder.Entity<MunicipalApplication>().Property(item => item.ApplicationId).ValueGeneratedNever();
+        modelBuilder.Entity<AssistantTurn>().ToTable("AssistantTurns").HasKey(item => item.TurnId);
+        modelBuilder.Entity<AssistantTurn>().Property(item => item.TurnId).ValueGeneratedNever();
+        modelBuilder.Entity<AssistantTurn>().Property(item => item.Text).HasMaxLength(4000);
     }
 }

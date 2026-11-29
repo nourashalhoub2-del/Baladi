@@ -1,0 +1,35 @@
+@model IReadOnlyList<Baladi.MunicipalityDesk.ViewModels.DepartmentSummaryViewModel>
+@{
+    ViewData["Title"] = "Departments";
+}
+
+<div class="baladi-card p-3 mb-3">
+    <h1 class="h3 mb-1">Departments</h1>
+    <p class="baladi-muted mb-0">Workload and complaint distribution by municipal department (live database).</p>
+</div>
+
+<div class="baladi-card baladi-table-card">
+    <table class="baladi-table">
+        <thead>
+            <tr>
+                <th>Department</th>
+                <th>Open complaints</th>
+                <th>Total complaints</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var department in Model)
+        {
+            <tr>
+                <td>@department.Name</td>
+                <td>@department.OpenCases</td>
+                <td>@department.TotalCases</td>
+                <td>
+                    <a class="btn btn-sm baladi-btn-primary" asp-controller="Cases" asp-action="Index">View cases</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

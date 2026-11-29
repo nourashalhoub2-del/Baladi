@@ -1,0 +1,427 @@
+/* Citizen Portal — marketing landing & app shell */
+.baladi-landing { background: var(--baladi-ivory); }
+
+.baladi-citizen-header {
+    background: linear-gradient(90deg, var(--baladi-green) 0%, var(--baladi-green-dark) 100%);
+    color: #fff;
+    padding: .85rem 0;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    box-shadow: 0 4px 20px rgba(6, 61, 42, 0.18);
+}
+
+.baladi-citizen-header .baladi-header-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.baladi-citizen-brand {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    color: #fff;
+    font-weight: 800;
+    letter-spacing: .05em;
+}
+
+.baladi-citizen-brand small {
+    display: block;
+    font-size: .65rem;
+    font-weight: 500;
+    letter-spacing: .02em;
+    opacity: .88;
+}
+
+.baladi-citizen-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.baladi-citizen-nav a {
+    color: rgba(255, 255, 255, 0.92);
+    font-size: .9rem;
+    font-weight: 500;
+}
+
+.baladi-citizen-nav a:hover { color: #fff; }
+
+.baladi-btn-ghost-light {
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    color: #fff;
+    border-radius: 10px;
+    padding: .45rem 1rem;
+    font-weight: 600;
+    background: transparent;
+}
+
+.baladi-btn-ghost-light:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+.baladi-landing-hero {
+    position: relative;
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    background: var(--baladi-green-dark) url('../images/hero-scenic.svg') center bottom/cover no-repeat;
+    overflow: hidden;
+}
+
+.baladi-landing-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, rgba(6, 61, 42, 0.92) 0%, rgba(7, 84, 56, 0.55) 50%, rgba(7, 84, 56, 0.25) 100%);
+}
+
+.baladi-landing-hero-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 3.5rem 1.25rem;
+    color: #fff;
+}
+
+.baladi-landing-hero h1 {
+    font-size: clamp(2rem, 4vw, 3.1rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin: 0 0 1rem;
+    max-width: 680px;
+}
+
+.baladi-landing-hero .lead {
+    font-size: clamp(1rem, 1.6vw, 1.2rem);
+    opacity: 0.94;
+    max-width: 560px;
+    margin-bottom: 1.75rem;
+    line-height: 1.55;
+}
+
+.baladi-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+.baladi-btn-accent {
+    background: #fff;
+    color: var(--baladi-green);
+    border: 0;
+    border-radius: 12px;
+    padding: .7rem 1.35rem;
+    font-weight: 700;
+}
+
+.baladi-btn-accent:hover { background: var(--baladi-green-light); color: var(--baladi-green-dark); }
+
+.baladi-landing-section {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 3rem 1.25rem;
+}
+
+.baladi-section-title {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.baladi-section-title h2 {
+    font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+    font-weight: 800;
+    margin: 0 0 .5rem;
+}
+
+.baladi-stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: -3rem;
+    position: relative;
+    z-index: 2;
+    padding: 0 1.25rem;
+    max-width: 1180px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.baladi-stat-pill {
+    background: var(--baladi-white);
+    border-radius: var(--baladi-radius);
+    padding: 1.15rem;
+    text-align: center;
+    box-shadow: var(--baladi-shadow);
+    border: 1px solid rgba(7, 84, 56, 0.06);
+}
+
+.baladi-stat-pill .num {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--baladi-green);
+}
+
+.baladi-stat-pill .lbl {
+    font-size: .82rem;
+    color: var(--baladi-muted);
+}
+
+.baladi-service-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+}
+
+.baladi-service-card {
+    background: var(--baladi-white);
+    border-radius: var(--baladi-radius);
+    padding: 1.35rem;
+    border: 1px solid rgba(7, 84, 56, 0.06);
+    box-shadow: var(--baladi-shadow);
+    height: 100%;
+}
+
+.baladi-service-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--baladi-green-light);
+    color: var(--baladi-green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    margin-bottom: .85rem;
+}
+
+.baladi-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    counter-reset: baladi-step;
+}
+
+.baladi-step-card {
+    background: var(--baladi-white);
+    border-radius: var(--baladi-radius);
+    padding: 1.25rem;
+    border: 1px solid rgba(7, 84, 56, 0.06);
+    position: relative;
+}
+
+.baladi-step-card::before {
+    counter-increment: baladi-step;
+    content: counter(baladi-step);
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--baladi-green);
+    color: #fff;
+    font-size: .82rem;
+    font-weight: 700;
+    margin-bottom: .65rem;
+}
+
+.baladi-citizen-footer {
+    background: var(--baladi-green-dark);
+    color: rgba(255, 255, 255, 0.9);
+    padding: 2.5rem 1.25rem 1.5rem;
+    margin-top: 2rem;
+}
+
+.baladi-citizen-footer-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 2rem;
+}
+
+.baladi-citizen-footer a { color: rgba(255, 255, 255, 0.88); }
+.baladi-citizen-footer a:hover { color: #fff; }
+
+.baladi-citizen-footer-bottom {
+    max-width: 1180px;
+    margin: 1.5rem auto 0;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    font-size: .82rem;
+    opacity: .85;
+    text-align: center;
+}
+
+/* Citizen authenticated app shell */
+.baladi-citizen-app {
+    display: flex;
+    min-height: 100vh;
+}
+
+.baladi-citizen-sidebar {
+    width: 240px;
+    background: linear-gradient(180deg, var(--baladi-green) 0%, var(--baladi-green-dark) 100%);
+    color: #fff;
+    flex-shrink: 0;
+    padding: 1.25rem 1rem;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 1040;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.baladi-citizen-sidebar .baladi-nav-link {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .6rem .75rem;
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: .9rem;
+}
+
+.baladi-citizen-sidebar .baladi-nav-link:hover,
+.baladi-citizen-sidebar .baladi-nav-link.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.baladi-citizen-main-wrap {
+    margin-left: 240px;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.baladi-citizen-topbar {
+    background: var(--baladi-white);
+    border-bottom: 1px solid rgba(7, 84, 56, 0.08);
+    padding: .85rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.baladi-citizen-main {
+    padding: 1.25rem 1.5rem 2rem;
+    flex: 1;
+}
+
+.baladi-page-hero-compact {
+    border-radius: var(--baladi-radius);
+    padding: 1.5rem 1.75rem;
+    color: #fff;
+    margin-bottom: 1.25rem;
+    background: var(--baladi-green-dark) url('../images/hero-scenic.svg') center/cover no-repeat;
+    position: relative;
+    overflow: hidden;
+}
+
+.baladi-page-hero-compact::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(6, 61, 42, 0.88), rgba(7, 84, 56, 0.45));
+}
+
+.baladi-page-hero-compact > * { position: relative; z-index: 1; }
+
+.baladi-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-left: 2px solid var(--baladi-green-light);
+}
+
+.baladi-timeline li {
+    padding: .65rem 0 .65rem 1.25rem;
+    position: relative;
+    font-size: .9rem;
+}
+
+.baladi-timeline li::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: .95rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--baladi-muted);
+}
+
+.baladi-timeline li.done::before { background: var(--baladi-green-2); }
+.baladi-timeline li.current { font-weight: 700; color: var(--baladi-green); }
+.baladi-timeline li.current::before { background: var(--baladi-green); box-shadow: 0 0 0 4px var(--baladi-green-light); }
+
+.baladi-form-steps {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.baladi-form-step {
+    flex: 1;
+    min-width: 100px;
+    text-align: center;
+    padding: .5rem;
+    border-radius: 10px;
+    background: var(--baladi-green-light);
+    color: var(--baladi-green-dark);
+    font-size: .78rem;
+    font-weight: 600;
+}
+
+.baladi-form-step.active { background: var(--baladi-green); color: #fff; }
+
+.baladi-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1rem;
+}
+
+@media (max-width: 1023px) {
+    .baladi-stats-strip { grid-template-columns: repeat(2, 1fr); }
+    .baladi-service-grid { grid-template-columns: repeat(2, 1fr); }
+    .baladi-steps { grid-template-columns: repeat(2, 1fr); }
+    .baladi-citizen-footer-inner { grid-template-columns: 1fr; }
+    .baladi-citizen-sidebar { transform: translateX(-100%); transition: transform .2s ease; }
+    .baladi-citizen-sidebar.open { transform: translateX(0); }
+    .baladi-citizen-main-wrap { margin-left: 0; }
+    .baladi-detail-grid { grid-template-columns: 1fr; }
+}
+
+html[dir="rtl"] body.baladi-body { font-family: "Noto Naskh Arabic", "Segoe UI", sans-serif; }
+html[dir="rtl"] .baladi-citizen-sidebar { left: auto; right: 0; }
+html[dir="rtl"] .baladi-citizen-main-wrap { margin-left: 0; margin-right: 240px; }
+html[dir="rtl"] .baladi-sidebar-toggle { left: auto; right: 1rem; }
+
+@media (max-width: 1023px) {
+    html[dir="rtl"] .baladi-citizen-main-wrap { margin-right: 0; }
+    html[dir="rtl"] .baladi-citizen-sidebar { transform: translateX(100%); }
+    html[dir="rtl"] .baladi-citizen-sidebar.open { transform: none; }
+}
+
+@media (max-width: 767px) {
+    .baladi-landing-hero { min-height: 460px; }
+    .baladi-stats-strip { grid-template-columns: 1fr; margin-top: -2rem; }
+    .baladi-service-grid,
+    .baladi-steps { grid-template-columns: 1fr; }
+    .baladi-citizen-nav { display: none; }
+}

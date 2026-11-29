@@ -26,6 +26,12 @@ public class CreateReportViewModel
     [StringLength(100)]
     public string? SuggestedDepartment { get; set; }
 
+    [Range(-90, 90)]
+    public double? Latitude { get; set; }
+
+    [Range(-180, 180)]
+    public double? Longitude { get; set; }
+
     public static ValidationResult? ValidateCategory(string? category)
     {
         // Required handles empty input. This check also rejects a tampered dropdown.

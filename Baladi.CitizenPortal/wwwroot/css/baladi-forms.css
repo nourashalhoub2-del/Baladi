@@ -1,0 +1,27 @@
+.baladi-auth {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--baladi-green-dark), var(--baladi-green));
+    padding: 1.5rem;
+}
+
+.baladi-auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: var(--baladi-radius);
+    padding: 2rem;
+    box-shadow: var(--baladi-shadow);
+}
+
+.baladi-form-control {
+    border-radius: 10px;
+    border-color: #d1d5db;
+}
+
+.baladi-form-control:focus {
+    border-color: var(--baladi-green-2);
+    box-shadow: 0 0 0 .2rem rgba(20, 122, 70, 0.15);
+}

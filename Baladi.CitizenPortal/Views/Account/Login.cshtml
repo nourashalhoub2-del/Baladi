@@ -1,30 +1,44 @@
 @model Baladi.CitizenPortal.ViewModels.LoginViewModel
 @{
     ViewData["Title"] = "Sign in";
+    ViewData["BaladiMinimalLayout"] = true;
 }
 
-<h1 class="mb-4">Sign in</h1>
-
-<form asp-action="Login" method="post" class="col-md-6">
-    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <div class="mb-3">
-        <label asp-for="Email" class="form-label"></label>
-        <input asp-for="Email" class="form-control" autocomplete="username" />
-        <span asp-validation-for="Email" class="text-danger"></span>
+<div class="baladi-auth">
+    <div class="baladi-auth-card">
+        <img src="~/images/baladi-logo.png" alt="Baladi — Municipal Services Platform" class="baladi-logo lg mb-3" />
+        <h1 class="h4 mb-1">Sign in</h1>
+        <p class="baladi-muted small mb-3">Access your complaints and submit new reports.</p>
+        <form asp-action="Login" method="post">
+            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-3">
+                <label asp-for="Language" class="form-label"></label>
+                <select asp-for="Language" class="form-select baladi-form-control" id="Language">
+                    <option value="en">English</option>
+                    <option value="ar">Arabic</option>
+                    <option value="fr">French</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control baladi-form-control" autocomplete="username" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control baladi-form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+            <div class="mb-3 form-check">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label"></label>
+            </div>
+            <button type="submit" class="baladi-btn-primary w-100">Sign in</button>
+            <a class="d-block text-center mt-3 small" asp-action="Register">Create a citizen account</a>
+        </form>
     </div>
-    <div class="mb-3">
-        <label asp-for="Password" class="form-label"></label>
-        <input asp-for="Password" class="form-control" autocomplete="current-password" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
-    <div class="mb-3 form-check">
-        <input asp-for="RememberMe" class="form-check-input" />
-        <label asp-for="RememberMe" class="form-check-label"></label>
-    </div>
-    <button type="submit" class="btn btn-primary">Sign in</button>
-    <a class="btn btn-link" asp-action="Register">Create an account</a>
-</form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

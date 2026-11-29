@@ -1,0 +1,18 @@
+@model Baladi.CitizenPortal.Models.ServicePayment
+@{
+    ViewData["Title"] = "Payment receipt";
+    ViewData["BaladiShell"] = "app";
+}
+<div class="baladi-card p-4 col-lg-7">
+    <h1 class="h4">Sandbox receipt</h1>
+    <p class="baladi-muted">This is not a bank receipt. No real payment was taken.</p>
+    <dl class="row">
+        <dt class="col-sm-4">Invoice</dt><dd class="col-sm-8">@Model.InvoiceNumber</dd>
+        <dt class="col-sm-4">Description</dt><dd class="col-sm-8">@Model.Description</dd>
+        <dt class="col-sm-4">Amount</dt><dd class="col-sm-8">@Model.Amount.ToString("0.00") @Model.Currency</dd>
+        <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@Model.Status</dd>
+        <dt class="col-sm-4">Reference</dt><dd class="col-sm-8">@(Model.ProviderReference ?? "—")</dd>
+        <dt class="col-sm-4">Provider</dt><dd class="col-sm-8">@Model.Provider (test mode)</dd>
+    </dl>
+    <a asp-action="Index">Payment history</a>
+</div>

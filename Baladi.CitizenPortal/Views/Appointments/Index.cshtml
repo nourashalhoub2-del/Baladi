@@ -1,0 +1,17 @@
+@model IReadOnlyList<Baladi.CitizenPortal.Models.CitizenAppointment>
+@using Baladi.SharedContracts
+@{
+    ViewData["Title"] = "My appointments";
+    ViewData["BaladiShell"] = "app";
+}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">My appointments</h1><a class="baladi-btn-primary" asp-action="Book">Book appointment</a></div>
+@if (Model.Count == 0) { <p class="baladi-muted">You have no appointments.</p> }
+@foreach (var item in Model)
+{
+    <article class="baladi-card p-3 mb-2">
+        <a asp-action="Details" asp-route-id="@item.AppointmentId"><strong>@item.Reference</strong></a>
+        <div>@item.ServiceName — @item.OfficeName</div>
+        <div>@LebanonTime.Format(item.StartsAtUtc, null)</div>
+        <div>@item.Status</div>
+    </article>
+}

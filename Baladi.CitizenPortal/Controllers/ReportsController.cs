@@ -34,7 +34,18 @@ public class ReportsController : Controller
             return Challenge();
         }
 
-        return View(await _reportService.GetAllForCitizenAsync(citizenUserId, cancellationToken));
+        var reports = await _reportService.GetAllForCitizenAsync(citizenUserId, cancellationToken);
+        var model = new CitizenReportsIndexViewModel
+        {
+            Reports = reports,
+            TotalCount = reports.Count,
+            PendingCount = reports.Count(r => r.Status == ReportStatus.Submitted),
+            UnderReviewCount = reports.Count(r => r.Status == ReportStatus.UnderReview
+                                                    || r.Status == ReportStatus.Assigned
+                                                    || r.Status == ReportStatus.InProgress),
+            ResolvedCount = reports.Count(r => r.Status == ReportStatus.Resolved || r.Status == ReportStatus.Closed)
+        };
+        return View(model);
     }
 
     [HttpGet]

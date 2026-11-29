@@ -1,0 +1,33 @@
+@model IReadOnlyList<Baladi.MunicipalityDesk.Models.MunicipalPayment>
+@{
+    ViewData["Title"] = "Payments";
+}
+<h1 class="h3">Payments and finance</h1>
+<p class="baladi-muted">Sandbox transactions only. No card data is stored.</p>
+<div class="baladi-kpi-row mb-3">
+    <div class="baladi-kpi-card"><div class="label">Outstanding</div><div class="value">@ViewBag.Issued</div></div>
+    <div class="baladi-kpi-card"><div class="label">Paid</div><div class="value">@ViewBag.Paid</div></div>
+    <div class="baladi-kpi-card"><div class="label">Declined or cancelled</div><div class="value">@ViewBag.Failed</div></div>
+    <div class="baladi-kpi-card"><div class="label">Recorded sandbox total</div><div class="value">@(((decimal)ViewBag.Revenue).ToString("0.00"))</div></div>
+</div>
+<p>
+    <a asp-action="Index">All</a> ·
+    <a asp-action="Index" asp-route-status="Issued">Pending</a> ·
+    <a asp-action="Index" asp-route-status="Paid">Successful</a> ·
+    <a asp-action="Index" asp-route-status="Declined">Declined</a>
+</p>
+<table class="table baladi-card">
+    <thead><tr><th>Invoice</th><th>Service</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead>
+    <tbody>
+    @foreach (var payment in Model)
+    {
+        <tr>
+            <td><a asp-action="Details" asp-route-id="@payment.PaymentId">@payment.InvoiceNumber</a></td>
+            <td>@payment.ServiceName</td>
+            <td>@payment.Amount.ToString("0.00") @payment.Currency</td>
+            <td>@payment.Status</td>
+            <td>@payment.ProviderReference</td>
+        </tr>
+    }
+    </tbody>
+</table>

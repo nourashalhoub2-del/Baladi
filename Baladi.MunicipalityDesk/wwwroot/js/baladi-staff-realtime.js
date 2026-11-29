@@ -23,6 +23,10 @@
         showToast(`Case ${payload.caseNumber} updated to ${payload.status}.`);
     });
 
+    connection.on('appointmentChanged', function () {
+        if (document.getElementById('appointment-calendar')) window.location.reload();
+    });
+
     connection.on('dashboardRefresh', function () {
         if (document.getElementById('dashboard-kpis')) window.location.reload();
     });

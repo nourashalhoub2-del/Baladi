@@ -1,69 +1,79 @@
 :root {
-    --baladi-primary: #0b5f8a;
-    --baladi-primary-dark: #084463;
-    --baladi-accent: #17a589;
-    --baladi-surface: #f4f8fb;
-    --baladi-border: #d7e3ec;
+    --baladi-green: #075438;
+    --baladi-green-2: #147a46;
+    --baladi-green-dark: #063d2a;
+    --baladi-green-light: #dcefe0;
+    --baladi-ivory: #f7f8f3;
+    --baladi-white: #ffffff;
+    --baladi-text: #17251d;
+    --baladi-muted: #718078;
+    --baladi-red: #d62828;
+    --baladi-stone: #D7C5A3;
+    --baladi-amber: #d97706;
+    --baladi-blue: #2563eb;
+    --baladi-radius: 14px;
+    --baladi-shadow: 0 8px 24px rgba(7, 84, 56, 0.08);
+    --baladi-sidebar-width: 260px;
 }
 
-body {
-    background: var(--baladi-surface);
+* { box-sizing: border-box; }
+
+body.baladi-body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-color: var(--baladi-ivory);
+    background-image: linear-gradient(180deg, rgba(215, 197, 163, 0.34) 0, transparent 240px);
+    color: var(--baladi-text);
 }
 
-.navbar.baladi-nav {
-    background: linear-gradient(90deg, var(--baladi-primary), var(--baladi-primary-dark));
+html[dir="rtl"] body.baladi-body {
+    font-family: "Noto Naskh Arabic", "Segoe UI", sans-serif;
 }
 
-.navbar.baladi-nav .navbar-brand,
-.navbar.baladi-nav .nav-link,
-.navbar.baladi-nav .navbar-text {
-    color: #fff !important;
+a { text-decoration: none; }
+
+.baladi-btn-primary {
+    background: var(--baladi-green);
+    border: 0;
+    color: #fff;
+    border-radius: 10px;
+    padding: .55rem 1.1rem;
+    font-weight: 600;
 }
 
-.baladi-page-title {
-    font-weight: 700;
-    color: var(--baladi-primary-dark);
-    margin-bottom: 1rem;
+.baladi-btn-primary:hover { background: var(--baladi-green-dark); color: #fff; }
+
+.baladi-card {
+    background: var(--baladi-white);
+    border-radius: var(--baladi-radius);
+    box-shadow: var(--baladi-shadow);
+    border: 1px solid rgba(7, 84, 56, 0.06);
+    border-top: 3px solid var(--baladi-stone);
 }
 
-.baladi-kpi {
-    background: #fff;
-    border: 1px solid var(--baladi-border);
-    border-radius: .75rem;
-    padding: 1rem;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
-}
+.baladi-notice-urgent { border-top-color: var(--baladi-red); }
 
-.baladi-kpi span {
+.baladi-muted { color: var(--baladi-muted); }
+
+.baladi-logo {
+    height: 58px;
+    width: auto;
+    max-width: 220px;
     display: block;
-    font-size: .85rem;
-    color: #667;
+    object-fit: contain;
 }
 
-.baladi-kpi strong {
-    font-size: 1.5rem;
-    color: var(--baladi-primary-dark);
-}
-
-.baladi-filter-card,
-.card.baladi-card {
+.baladi-logo.on-dark {
     background: #fff;
-    border: 1px solid var(--baladi-border);
-    border-radius: .75rem;
-    padding: 1rem;
+    border-radius: 12px;
+    padding: 4px 8px;
 }
 
-.btn-primary {
-    background-color: var(--baladi-primary);
-    border-color: var(--baladi-primary);
+.baladi-logo.lg {
+    height: 92px;
+    max-width: 280px;
 }
 
-.btn-primary:hover {
-    background-color: var(--baladi-primary-dark);
-    border-color: var(--baladi-primary-dark);
-}
-
-.ai-suggestion-panel {
-    border-left: 4px solid var(--baladi-accent);
-    background: #fff;
-}
+.assistant-message p { margin: 0 0 .5rem; }
+.assistant-message ul, .assistant-message ol { margin: 0 0 .5rem; padding-inline-start: 1.25rem; }
+.assistant-message a { color: var(--baladi-green-2); text-decoration: underline; }

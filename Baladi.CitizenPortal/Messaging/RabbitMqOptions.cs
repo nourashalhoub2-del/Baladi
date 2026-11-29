@@ -41,4 +41,20 @@ public class RabbitMqOptions
 
     [Required]
     public string ReportCancelledRoutingKey { get; set; } = string.Empty;
+
+    public string CitizenContentQueue { get; set; } = "citizen.content.queue";
+
+    public string PublicContentRoutingKey { get; set; } = "municipality.content.published";
+
+    public string MunicipalityOperationsQueue { get; set; } = "municipality.operations.queue";
+
+    public string CitizenOperationsQueue { get; set; } = "citizen.operations.queue";
+
+    public string CitizenOperationRoutingKey { get; set; } = "citizen.operation.submitted";
+
+    public string MunicipalityOperationRoutingKey { get; set; } = "municipality.operation.updated";
+
+    public string MunicipalityPaymentsQueue { get; set; } = "municipality.payments.queue";
+
+    public string PaymentEventRoutingKey { get; set; } = "citizen.payment.event";
 }

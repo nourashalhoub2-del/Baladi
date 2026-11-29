@@ -1,7 +1,9 @@
 using Baladi.MunicipalityDesk.ViewModels;
+using Baladi.SharedContracts.Localization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using Baladi.MunicipalityDesk.Models;
 
 namespace Baladi.MunicipalityDesk.Controllers;
@@ -10,11 +12,16 @@ namespace Baladi.MunicipalityDesk.Controllers;
 public sealed class AccountController : Controller
 {
     private readonly SignInManager<StaffUser> _signInManager;
+    private readonly IStringLocalizer<SharedResource> _text;
     private readonly ILogger<AccountController> _logger;
 
-    public AccountController(SignInManager<StaffUser> signInManager, ILogger<AccountController> logger)
+    public AccountController(
+        SignInManager<StaffUser> signInManager,
+        IStringLocalizer<SharedResource> text,
+        ILogger<AccountController> logger)
     {
         _signInManager = signInManager;
+        _text = text;
         _logger = logger;
     }
 
@@ -49,11 +56,11 @@ public sealed class AccountController : Controller
 
         if (result.IsLockedOut)
         {
-            ModelState.AddModelError(string.Empty, "This account is temporarily locked. Try again later.");
+            ModelState.AddModelError(string.Empty, _text["This account is temporarily locked. Try again later."]);
         }
         else
         {
-            ModelState.AddModelError(string.Empty, "Invalid email or password.");
+            ModelState.AddModelError(string.Empty, _text["Invalid email or password."]);
         }
 
         return View(model);

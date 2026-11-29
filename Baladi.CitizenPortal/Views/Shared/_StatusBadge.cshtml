@@ -1,17 +1,16 @@
 @model Baladi.SharedContracts.Enums.ReportStatus
 @using Baladi.SharedContracts.Enums
 @{
-    var style = Model switch
+    var css = Model switch
     {
-        ReportStatus.Submitted => "bg-secondary",
-        ReportStatus.UnderReview => "bg-info text-dark",
-        ReportStatus.Assigned => "bg-primary",
-        ReportStatus.InProgress => "bg-warning text-dark",
-        ReportStatus.Resolved => "bg-success",
-        ReportStatus.Closed => "bg-dark",
-        ReportStatus.Rejected => "bg-danger",
-        ReportStatus.Cancelled => "bg-secondary text-decoration-line-through",
-        _ => "bg-secondary"
+        ReportStatus.Submitted => "baladi-status-submitted",
+        ReportStatus.UnderReview => "baladi-status-underreview",
+        ReportStatus.Assigned => "baladi-status-inprogress",
+        ReportStatus.InProgress => "baladi-status-inprogress",
+        ReportStatus.Resolved or ReportStatus.Closed => "baladi-status-resolved",
+        ReportStatus.Rejected => "baladi-status-rejected",
+        ReportStatus.Cancelled => "baladi-status-cancelled",
+        _ => "baladi-status-submitted"
     };
     var label = Model switch
     {
@@ -20,4 +19,4 @@
         _ => Model.ToString()
     };
 }
-<span class="badge @style">@label</span>
+<span class="baladi-badge @css">@T[label]</span>

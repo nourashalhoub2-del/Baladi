@@ -1,0 +1,20 @@
+@using Baladi.CitizenPortal.Models
+@{
+    ViewData["Title"] = "My documents";
+    ViewData["BaladiShell"] = "app";
+    var payments = (IReadOnlyList<ServicePayment>)ViewBag.Payments;
+    var appointments = (IReadOnlyList<CitizenAppointment>)ViewBag.Appointments;
+}
+<h1 class="h3">My documents</h1>
+<p class="baladi-muted">Receipts and confirmed appointment references stored in your account. Baladi does not invent official certificates.</p>
+<h2 class="h6">Sandbox receipts</h2>
+@if (payments.Count == 0) { <p class="baladi-muted">No paid sandbox receipts.</p> }
+@foreach (var payment in payments)
+{
+    <p><a asp-controller="Payments" asp-action="Receipt" asp-route-id="@payment.PaymentId">@payment.InvoiceNumber</a> — @payment.ProviderReference</p>
+}
+<h2 class="h6">Confirmed appointments</h2>
+@foreach (var appointment in appointments)
+{
+    <p><a asp-controller="Appointments" asp-action="Details" asp-route-id="@appointment.AppointmentId">@appointment.Reference</a></p>
+}

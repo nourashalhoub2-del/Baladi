@@ -1,6 +1,13 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Settings & Privacy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="baladi-card p-4">
+    <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+    <p class="baladi-muted">Municipality desk access is restricted to authorized staff. Internal notes and case history are not visible to citizens.</p>
+    <ul class="baladi-muted">
+        <li>Authenticate with your staff account to view and update complaints.</li>
+        <li>Status changes are published to citizens through the transactional outbox and RabbitMQ.</li>
+        <li>Export dashboards to Excel or PDF using the analytics section on the dashboard.</li>
+    </ul>
+</div>

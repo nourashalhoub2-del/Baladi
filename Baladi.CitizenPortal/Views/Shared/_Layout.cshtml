@@ -1,82 +1,136 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Baladi</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    @if (System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    }
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/baladi-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-tables.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-forms.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-responsive.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-citizen.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Baladi.CitizenPortal.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm baladi-nav border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Baladi</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Reports" asp-action="Create">Submit Report</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Reports" asp-action="Index">My Reports</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Profile">Profile</a>
-                            </li>
-                        }
-                    </ul>
-                    <ul class="navbar-nav">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <span class="navbar-text me-2">Hello, @User.Identity!.Name</span>
-                            </li>
-                            <li class="nav-item">
-                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-link nav-link text-dark">Sign out</button>
-                                </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Sign in</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Register">Register</a>
-                            </li>
-                        }
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <div id="live-update-toast" class="alert alert-info d-none" role="status"></div>
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Baladi — Smart Municipal Services Platform
+@{
+    var shell = ViewData["BaladiShell"] as string;
+    if (string.IsNullOrEmpty(shell))
+    {
+        shell = ViewData["BaladiMinimalLayout"] as bool? == true
+            ? "minimal"
+            : User.Identity?.IsAuthenticated == true ? "app" : "public";
+    }
+}
+<body class="baladi-body @(shell == "landing" ? "baladi-landing" : "")">
+@if (shell == "minimal")
+{
+    @RenderBody()
+}
+else if (shell == "landing")
+{
+    <header class="baladi-citizen-header">
+        <div class="baladi-header-inner">
+            <a class="baladi-citizen-brand" asp-controller="Home" asp-action="Index">
+                <img src="~/images/baladi-logo.png" alt="Baladi — Municipal Services Platform" class="baladi-logo on-dark" />
+            </a>
+            <nav class="baladi-citizen-nav" aria-label="Main" data-i18n="server">
+                <a asp-controller="Home" asp-action="Index">@T["Home"]</a>
+                <a asp-controller="PublicInfo" asp-action="Services">@T["Services"]</a>
+                <a asp-controller="PublicInfo" asp-action="Announcements">@T["Announcements"]</a>
+                <a asp-controller="Home" asp-action="Privacy">@T["Transparency"]</a>
+                <label class="visually-hidden" for="Language">@T["Website language"]</label>
+                <select id="Language" class="form-select form-select-sm" style="width:auto" aria-label="@T["Website language"]">
+                    <option value="en">English</option>
+                    <option value="ar">العربية</option>
+                    <option value="fr">Français</option>
+                </select>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Reports" asp-action="Create">@T["Submit"]</a>
+                    <a asp-controller="Reports" asp-action="Index">@T["My Complaints"]</a>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
+                        <button type="submit" class="baladi-btn-ghost-light">@T["Sign out"]</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login">@T["Sign in"]</a>
+                    <a asp-controller="Account" asp-action="Register" class="baladi-btn-accent">@T["Register"]</a>
+                }
+            </nav>
         </div>
-    </footer>
+    </header>
+    <main>
+        <div id="live-update-toast" class="alert alert-info d-none mx-auto" style="max-width:1180px;" role="status"></div>
+        @RenderBody()
+    </main>
+    <partial name="_CitizenLandingFooter" />
+}
+else if (shell == "app")
+{
+    <div class="baladi-citizen-app">
+        <partial name="_CitizenSidebar" />
+        <button type="button" class="baladi-sidebar-toggle" id="citizenSidebarToggle" aria-label="Toggle navigation">☰</button>
+        <div class="baladi-citizen-main-wrap">
+            <header class="baladi-citizen-topbar" data-i18n="server">
+                <span class="baladi-muted small">@T["Citizen Portal"]</span>
+                <div class="d-flex align-items-center gap-2">
+                    <label class="visually-hidden" for="Language">@T["Website language"]</label>
+                    <select id="Language" class="form-select form-select-sm" style="width:auto" aria-label="@T["Website language"]">
+                        <option value="en">English</option>
+                        <option value="ar">العربية</option>
+                        <option value="fr">Français</option>
+                    </select>
+                    <span class="fw-semibold">@User.Identity!.Name</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">@T["Sign out"]</button>
+                    </form>
+                </div>
+            </header>
+            <main class="baladi-citizen-main">
+                <div id="live-update-toast" class="alert alert-info d-none" role="status"></div>
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+}
+else
+{
+    <header class="baladi-citizen-header">
+        <div class="baladi-header-inner">
+            <a class="baladi-citizen-brand" asp-controller="Home" asp-action="Index">
+                <img src="~/images/baladi-logo.png" alt="Baladi — Municipal Services Platform" class="baladi-logo on-dark" />
+            </a>
+            <nav class="baladi-citizen-nav" data-i18n="server">
+                <a asp-controller="Account" asp-action="Login">@T["Sign in"]</a>
+            </nav>
+        </div>
+    </header>
+    <main class="container py-4">
+        @RenderBody()
+    </main>
+    <partial name="_CitizenLandingFooter" />
+}
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/baladi-language.js" asp-append-version="true"></script>
+    @if (shell == "app")
+    {
+        <script src="~/js/baladi-citizen-layout.js" asp-append-version="true"></script>
+    }
     @if (User.Identity?.IsAuthenticated == true)
     {
         <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>

@@ -93,9 +93,13 @@ dotnet user-secrets set "SeedAdmin:Email" "admin@baladi.local" --project Baladi.
 dotnet user-secrets set "SeedAdmin:Password" "<STRONG_LOCAL_ADMIN_PASSWORD>" --project Baladi.MunicipalityDesk
 ```
 
+`SeedAdmin:Password` must satisfy staff Identity rules: at least 8 characters, one uppercase, one lowercase, and one digit (non-alphanumeric not required). A placeholder like `YourChosenPassword!` **without a digit will not sync** and login will fail.
+
 MunicipalityDesk **requires** the same `RabbitMq:Password` (and recommended `SeedAdmin:*`) as CitizenPortal. Without them, the desk app exits at startup and no cases are consumed.
 
-CitizenPortal uses ASP.NET Core Identity for citizen self-registration and sign-in. MunicipalityDesk uses a separate Identity store for staff with roles **Admin**, **Manager**, and **Staff**. The first admin is created only when `SeedAdmin:Email` and `SeedAdmin:Password` are configured and no matching account exists. Citizens only see reports whose `CitizenUserId` matches the signed-in account; ownership is set server-side when a report is created.
+In **Development** only, if `admin@baladi.local` (or your `SeedAdmin:Email`) already exists, startup **re-aligns its password** to the current `SeedAdmin:Password` in User Secrets so local login matches your configured secret (no database drop).
+
+CitizenPortal uses ASP.NET Core Identity for citizen self-registration and sign-in. MunicipalityDesk uses a separate Identity store for staff with roles **Admin**, **Manager**, and **Staff**. The first admin is created when `SeedAdmin:Email` and a **policy-compliant** `SeedAdmin:Password` are configured and no matching account exists; in Development, an existing admin’s password is re-synced on startup (see above). Citizens only see reports whose `CitizenUserId` matches the signed-in account; ownership is set server-side when a report is created.
 
 The default broker username is `baladi`, virtual host `/`, host `localhost`, port `5672`. Override `RabbitMq:UserName` in each app if your existing account differs. Passwords are omitted from appsettings files and validated at startup. Missing credentials are configuration errors, distinct from a temporary broker outage.
 

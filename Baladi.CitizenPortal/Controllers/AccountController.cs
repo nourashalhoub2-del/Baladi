@@ -1,9 +1,13 @@
+using System.Globalization;
 using System.Security.Claims;
 using Baladi.CitizenPortal.Models;
 using Baladi.CitizenPortal.ViewModels;
+using Baladi.SharedContracts.Localization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace Baladi.CitizenPortal.Controllers;
 
@@ -12,15 +16,18 @@ public sealed class AccountController : Controller
 {
     private readonly UserManager<CitizenUser> _userManager;
     private readonly SignInManager<CitizenUser> _signInManager;
+    private readonly IStringLocalizer<SharedResource> _text;
     private readonly ILogger<AccountController> _logger;
 
     public AccountController(
         UserManager<CitizenUser> userManager,
         SignInManager<CitizenUser> signInManager,
+        IStringLocalizer<SharedResource> text,
         ILogger<AccountController> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _text = text;
         _logger = logger;
     }
 
@@ -28,7 +35,7 @@ public sealed class AccountController : Controller
     public IActionResult Register(string? returnUrl = null)
     {
         ViewData["ReturnUrl"] = returnUrl;
-        return View(new RegisterViewModel());
+        return View(new RegisterViewModel { Language = CurrentLanguage() });
     }
 
     [HttpPost]
@@ -37,6 +44,7 @@ public sealed class AccountController : Controller
         CancellationToken cancellationToken = default)
     {
         ViewData["ReturnUrl"] = returnUrl;
+        RememberLanguage(model.Language);
         if (!ModelState.IsValid)
         {
             return View(model);
@@ -71,7 +79,7 @@ public sealed class AccountController : Controller
     public IActionResult Login(string? returnUrl = null)
     {
         ViewData["ReturnUrl"] = returnUrl;
-        return View(new LoginViewModel());
+        return View(new LoginViewModel { Language = CurrentLanguage() });
     }
 
     [HttpPost]
@@ -80,6 +88,7 @@ public sealed class AccountController : Controller
         CancellationToken cancellationToken = default)
     {
         ViewData["ReturnUrl"] = returnUrl;
+        RememberLanguage(model.Language);
         if (!ModelState.IsValid)
         {
             return View(model);
@@ -99,11 +108,11 @@ public sealed class AccountController : Controller
 
         if (result.IsLockedOut)
         {
-            ModelState.AddModelError(string.Empty, "This account is temporarily locked. Try again later.");
+            ModelState.AddModelError(string.Empty, _text["This account is temporarily locked. Try again later."]);
         }
         else
         {
-            ModelState.AddModelError(string.Empty, "Invalid email or password.");
+            ModelState.AddModelError(string.Empty, _text["Invalid email or password."]);
         }
 
         return View(model);
@@ -201,5 +210,27 @@ public sealed class AccountController : Controller
         {
             ModelState.AddModelError(string.Empty, error.Description);
         }
+    }
+
+    private static string CurrentLanguage()
+    {
+        var culture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        return culture is "ar" or "fr" ? culture : "en";
+    }
+
+    private void RememberLanguage(string? language)
+    {
+        var uiCulture = language is "ar" or "fr" ? language : "en";
+        Response.Cookies.Append(
+            CookieRequestCultureProvider.DefaultCookieName,
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture("en", uiCulture)),
+            new CookieOptions
+            {
+                Expires = DateTimeOffset.UtcNow.AddYears(1),
+                IsEssential = true,
+                HttpOnly = false,
+                SameSite = SameSiteMode.Lax,
+                Secure = Request.IsHttps
+            });
     }
 }

@@ -1,10 +1,9 @@
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Baladi.CitizenPortal.Configuration;
 using Baladi.CitizenPortal.ViewModels;
 using Baladi.SharedContracts;
+using Baladi.SharedContracts.Ai;
 using Microsoft.Extensions.Options;
 
 namespace Baladi.CitizenPortal.Services;
@@ -38,22 +37,17 @@ public sealed class ComplaintClassificationService : IComplaintClassificationSer
 
         if (_options.IsConfigured)
         {
-            try
+            var fromAi = await TryAiAsync(trimmed, currentCategory, cancellationToken);
+            if (fromAi is not null)
             {
-                var fromAi = await TryAiAsync(trimmed, currentCategory, cancellationToken);
-                if (fromAi is not null)
-                {
-                    return fromAi;
-                }
+                return fromAi;
             }
-            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
-            {
-                _logger.LogWarning(exception, "AI classification unavailable; using rule-based fallback.");
-            }
+
+            return RuleBased(trimmed, currentCategory,
+                "The AI provider did not answer. This is a keyword suggestion, not an AI answer.");
         }
 
-        return RuleBased(trimmed, currentCategory,
-            _options.IsConfigured ? null : "AI is not configured locally; using keyword suggestions.");
+        return RuleBased(trimmed, currentCategory, "AI is not configured locally; using keyword suggestions.");
     }
 
     private ComplaintClassificationResult RuleBased(string description, string? currentCategory, string? note)
@@ -64,11 +58,11 @@ public sealed class ComplaintClassificationService : IComplaintClassificationSer
         {
             category = text switch
             {
-                _ when ContainsAny(text, "garbage", "trash", "waste", "dumpster") => "Missed Garbage Collection",
-                _ when ContainsAny(text, "light", "streetlight", "lamp") => "Broken Streetlight",
-                _ when ContainsAny(text, "water", "leak", "pipe", "flood") => "Water Leak",
-                _ when ContainsAny(text, "noise", "loud", "music", "construction") => "Noise Complaint",
-                _ when ContainsAny(text, "pothole", "road", "street", "asphalt") => "Pothole",
+                _ when ContainsAny(text, "garbage", "trash", "waste", "dumpster", "قمامة", "نفايات", "ordures", "poubelle", "déchets") => "Missed Garbage Collection",
+                _ when ContainsAny(text, "light", "streetlight", "lamp", "إنارة", "مصباح", "éclairage", "lampe", "réverbère") => "Broken Streetlight",
+                _ when ContainsAny(text, "water", "leak", "pipe", "flood", "تسرب", "مياه", "أنبوب", "فيضان", "fuite", "eau", "tuyau", "inondation") => "Water Leak",
+                _ when ContainsAny(text, "noise", "loud", "music", "construction", "ضجيج", "ضوضاء", "bruit", "musique") => "Noise Complaint",
+                _ when ContainsAny(text, "pothole", "asphalt", "حفرة", "nid-de-poule", "chaussée") => "Pothole",
                 _ => "Other"
             };
         }
@@ -99,35 +93,42 @@ public sealed class ComplaintClassificationService : IComplaintClassificationSer
 
         var client = _httpClientFactory.CreateClient(nameof(ComplaintClassificationService));
         client.Timeout = TimeSpan.FromSeconds(_options.TimeoutSeconds);
-        using var request = new HttpRequestMessage(HttpMethod.Post, _options.Endpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
-        request.Content = new StringContent(JsonSerializer.Serialize(new
-        {
-            model = _options.Model,
-            temperature = 0.2,
-            messages = new[]
+        var outcome = await MunicipalAiChat.CompleteAsync(
+            client,
+            new AiChatSettings
             {
-                new { role = "system", content = "Return valid JSON only. Do not include personal data in summary." },
-                new { role = "user", content = prompt }
-            }
-        }), Encoding.UTF8, "application/json");
-
-        using var response = await client.SendAsync(request, cancellationToken);
-        if (!response.IsSuccessStatusCode)
+                Endpoint = _options.Endpoint,
+                ApiKey = _options.ApiKey!,
+                Model = _options.Model,
+                TimeoutSeconds = _options.TimeoutSeconds
+            },
+            "Return valid JSON only. Do not include personal data in summary.",
+            Array.Empty<(string Role, string Text)>(),
+            prompt,
+            Array.Empty<AiTool>(),
+            (_, _, _) => Task.FromResult("{}"),
+            cancellationToken);
+        if (!outcome.UsedExternalAi)
         {
+            _logger.LogWarning(
+                "AI classification was not answered ({Failure}, status {StatusCode}). {ProviderMessage}",
+                outcome.Failure, outcome.StatusCode, outcome.ProviderMessage);
             return null;
         }
 
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-        var content = document.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content")
-            .GetString();
-        if (string.IsNullOrWhiteSpace(content))
+        JsonDocument suggestion;
+        try
         {
+            suggestion = JsonDocument.Parse(ExtractJson(outcome.Text));
+        }
+        catch (JsonException)
+        {
+            _logger.LogWarning("AI classification returned text that was not JSON. The keyword suggestion is not an AI answer.");
             return null;
         }
 
-        using var suggestion = JsonDocument.Parse(content);
+        using (suggestion)
+        {
         var root = suggestion.RootElement;
         var category = root.GetProperty("category").GetString() ?? "Other";
         var department = root.GetProperty("department").GetString() ?? DepartmentCatalog.ResolveDepartment(category);
@@ -153,6 +154,14 @@ public sealed class ComplaintClassificationService : IComplaintClassificationSer
             UsedAi = true,
             ConfidenceNote = "AI suggestion — please review before submitting."
         };
+        }
+    }
+
+    private static string ExtractJson(string content)
+    {
+        var start = content.IndexOf('{');
+        var end = content.LastIndexOf('}');
+        return start >= 0 && end > start ? content[start..(end + 1)] : content;
     }
 
     private static bool ContainsAny(string text, params string[] words) =>

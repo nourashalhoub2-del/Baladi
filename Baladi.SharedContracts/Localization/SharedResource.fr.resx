@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="Sign in" xml:space="preserve"><value>Connexion</value></data>
+  <data name="Create a citizen account" xml:space="preserve"><value>Créer un compte citoyen</value></data>
+  <data name="Create citizen account" xml:space="preserve"><value>Créer un compte citoyen</value></data>
+  <data name="Access your complaints and submit new reports." xml:space="preserve"><value>Consultez vos plaintes et envoyez de nouveaux signalements.</value></data>
+  <data name="Email" xml:space="preserve"><value>E-mail</value></data>
+  <data name="Password" xml:space="preserve"><value>Mot de passe</value></data>
+  <data name="Confirm password" xml:space="preserve"><value>Confirmer le mot de passe</value></data>
+  <data name="Full name" xml:space="preserve"><value>Nom complet</value></data>
+  <data name="Remember me" xml:space="preserve"><value>Se souvenir de moi</value></data>
+  <data name="Website language" xml:space="preserve"><value>Langue du site</value></data>
+  <data name="English" xml:space="preserve"><value>Anglais</value></data>
+  <data name="Arabic" xml:space="preserve"><value>Arabe</value></data>
+  <data name="French" xml:space="preserve"><value>Français</value></data>
+  <data name="Register" xml:space="preserve"><value>Inscription</value></data>
+  <data name="Already have an account?" xml:space="preserve"><value>Vous avez déjà un compte ?</value></data>
+  <data name="Home" xml:space="preserve"><value>Accueil</value></data>
+  <data name="Submit Complaint" xml:space="preserve"><value>Déposer une plainte</value></data>
+  <data name="My Complaints" xml:space="preserve"><value>Mes plaintes</value></data>
+  <data name="My Profile" xml:space="preserve"><value>Mon profil</value></data>
+  <data name="Service fees" xml:space="preserve"><value>Frais de service</value></data>
+  <data name="Citizen Portal" xml:space="preserve"><value>Portail citoyen</value></data>
+  <data name="Sign out" xml:space="preserve"><value>Déconnexion</value></data>
+  <data name="Submit a Complaint" xml:space="preserve"><value>Déposer une plainte</value></data>
+  <data name="Tell your municipality about a problem in your area." xml:space="preserve"><value>Signalez un problème à votre municipalité.</value></data>
+  <data name="1. Complaint category" xml:space="preserve"><value>1. Catégorie</value></data>
+  <data name="Select a category" xml:space="preserve"><value>Choisir une catégorie</value></data>
+  <data name="2. Describe the problem" xml:space="preserve"><value>2. Décrire le problème</value></data>
+  <data name="What happened? When did you notice it?" xml:space="preserve"><value>Que s&#x27;est-il passé ? Quand l&#x27;avez-vous remarqué ?</value></data>
+  <data name="Ask the assistant" xml:space="preserve"><value>Demander à l&#x27;assistant</value></data>
+  <data name="3. Location" xml:space="preserve"><value>3. Lieu</value></data>
+  <data name="Search for a place" xml:space="preserve"><value>Rechercher un lieu</value></data>
+  <data name="Use my location" xml:space="preserve"><value>Utiliser ma position</value></data>
+  <data name="Before you submit" xml:space="preserve"><value>Avant d&#x27;envoyer</value></data>
+  <data name="Baladi assistant" xml:space="preserve"><value>Assistant Baladi</value></data>
+  <data name="Baladi AI Assistant" xml:space="preserve"><value>Assistant intelligent Baladi</value></data>
+  <data name="Describe the problem, then ask for a category and department suggestion. You can change it before sending." xml:space="preserve"><value>Décrivez le problème, puis demandez une catégorie et un service. Vous pouvez modifier la suggestion.</value></data>
+  <data name="Transparency" xml:space="preserve"><value>Transparence</value></data>
+  <data name="Submit" xml:space="preserve"><value>Envoyer</value></data>
+  <data name="Serving communities across Lebanon" xml:space="preserve"><value>Au service des communautés au Liban</value></data>
+  <data name="Track every case you submitted — statuses update in real time." xml:space="preserve"><value>Suivez chaque signalement — le statut se met à jour en direct.</value></data>
+  <data name="Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Pending" xml:space="preserve"><value>En attente</value></data>
+  <data name="Resolved" xml:space="preserve"><value>Résolu</value></data>
+  <data name="You have not submitted any complaints yet." xml:space="preserve"><value>Vous n&#x27;avez encore envoyé aucun signalement.</value></data>
+  <data name="Submit your first complaint" xml:space="preserve"><value>Envoyer votre premier signalement</value></data>
+  <data name="Submit Report" xml:space="preserve"><value>Envoyer le signalement</value></data>
+  <data name="Selected address" xml:space="preserve"><value>Adresse sélectionnée</value></data>
+  <data name="Search, click the map, or use your current location." xml:space="preserve"><value>Recherchez, cliquez sur la carte ou utilisez votre position.</value></data>
+  <data name="Category" xml:space="preserve"><value>Catégorie</value></data>
+  <data name="Details" xml:space="preserve"><value>Détails</value></data>
+  <data name="Location" xml:space="preserve"><value>Lieu</value></data>
+  <data name="Review &amp; submit" xml:space="preserve"><value>Vérifier et envoyer</value></data>
+  <data name="Category:" xml:space="preserve"><value>Catégorie :</value></data>
+  <data name="Department:" xml:space="preserve"><value>Service :</value></data>
+  <data name="Summary:" xml:space="preserve"><value>Résumé :</value></data>
+  <data name="Pothole" xml:space="preserve"><value>Nid-de-poule</value></data>
+  <data name="Noise Complaint" xml:space="preserve"><value>Plainte pour bruit</value></data>
+  <data name="Missed Garbage Collection" xml:space="preserve"><value>Collecte des déchets manquée</value></data>
+  <data name="Broken Streetlight" xml:space="preserve"><value>Éclairage en panne</value></data>
+  <data name="Water Leak" xml:space="preserve"><value>Fuite d&#x27;eau</value></data>
+  <data name="Other" xml:space="preserve"><value>Autre</value></data>
+  <data name="Submitted" xml:space="preserve"><value>Envoyé</value></data>
+  <data name="Under Review" xml:space="preserve"><value>En examen</value></data>
+  <data name="Assigned" xml:space="preserve"><value>Assigné</value></data>
+  <data name="In Progress" xml:space="preserve"><value>En cours</value></data>
+  <data name="Closed" xml:space="preserve"><value>Clôturé</value></data>
+  <data name="Rejected" xml:space="preserve"><value>Rejeté</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Annulé</value></data>
+  <data name="Write at least a short description first." xml:space="preserve"><value>Écrivez d&#x27;abord une courte description.</value></data>
+  <data name="Could not load suggestions. Continue manually." xml:space="preserve"><value>Impossible de charger la suggestion. Continuez manuellement.</value></data>
+  <data name="Please select a category." xml:space="preserve"><value>Veuillez choisir une catégorie.</value></data>
+  <data name="Please describe the problem." xml:space="preserve"><value>Veuillez décrire le problème.</value></data>
+  <data name="Please enter the location." xml:space="preserve"><value>Veuillez indiquer le lieu.</value></data>
+  <data name="Passwords do not match." xml:space="preserve"><value>Les mots de passe ne correspondent pas.</value></data>
+  <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Current status" xml:space="preserve"><value>Statut actuel</value></data>
+  <data name="Created (UTC)" xml:space="preserve"><value>Créé (UTC)</value></data>
+  <data name="Last update (UTC)" xml:space="preserve"><value>Dernière mise à jour (UTC)</value></data>
+  <data name="Status timeline" xml:space="preserve"><value>Chronologie</value></data>
+  <data name="Submitted to municipality" xml:space="preserve"><value>Envoyé à la municipalité</value></data>
+  <data name="Under review / assigned" xml:space="preserve"><value>En examen / assigné</value></data>
+  <data name="Work in progress" xml:space="preserve"><value>Travail en cours</value></data>
+  <data name="Complaint details and status progression." xml:space="preserve"><value>Détails du signalement et progression du statut.</value></data>
+  <data name="Back to My Complaints" xml:space="preserve"><value>Retour à mes signalements</value></data>
+  <data name="Pay service fee (sandbox)" xml:space="preserve"><value>Payer les frais (simulation)</value></data>
+  <data name="Edit report" xml:space="preserve"><value>Modifier le signalement</value></data>
+  <data name="Cancel report" xml:space="preserve"><value>Annuler le signalement</value></data>
+  <data name="Submit Another Report" xml:space="preserve"><value>Envoyer un autre signalement</value></data>
+  <data name="Not updated yet" xml:space="preserve"><value>Pas encore mis à jour</value></data>
+  <data name="Timeline reflects your current status from municipal updates." xml:space="preserve"><value>La chronologie reflète le statut actuel transmis par la municipalité.</value></data>
+  <data name="Services" xml:space="preserve"><value>Services</value></data>
+  <data name="Announcements" xml:space="preserve"><value>Annonces</value></data>
+  <data name="Municipal services" xml:space="preserve"><value>Services municipaux</value></data>
+  <data name="Municipal announcements" xml:space="preserve"><value>Annonces municipales</value></data>
+  <data name="No announcements are published in this language." xml:space="preserve"><value>Aucune annonce n&#x27;est publiée dans cette langue.</value></data>
+  <data name="All announcements" xml:space="preserve"><value>Toutes les annonces</value></data>
+  <data name="All services" xml:space="preserve"><value>Tous les services</value></data>
+  <data name="Governorate" xml:space="preserve"><value>Gouvernorat</value></data>
+  <data name="District" xml:space="preserve"><value>Caza</value></data>
+  <data name="Complaint categories" xml:space="preserve"><value>Catégories de plaintes</value></data>
+  <data name="Dashboard" xml:space="preserve"><value>Tableau de bord</value></data>
+  <data name="My Applications" xml:space="preserve"><value>Mes demandes</value></data>
+  <data name="Municipal map and locations" xml:space="preserve"><value>Carte et sites municipaux</value></data>
+  <data name="Appointments" xml:space="preserve"><value>Rendez-vous</value></data>
+  <data name="My Payments" xml:space="preserve"><value>Mes paiements</value></data>
+  <data name="My Documents" xml:space="preserve"><value>Mes documents</value></data>
+  <data name="Complaints" xml:space="preserve"><value>Plaintes</value></data>
+  <data name="Service applications" xml:space="preserve"><value>Demandes de services</value></data>
+  <data name="Payments and finance" xml:space="preserve"><value>Paiements et finances</value></data>
+  <data name="Departments and staff" xml:space="preserve"><value>Services et personnel</value></data>
+  <data name="Analytics and reports" xml:space="preserve"><value>Analyses et rapports</value></data>
+  <data name="System administration" xml:space="preserve"><value>Administration du système</value></data>
+  <data name="Schedule management" xml:space="preserve"><value>Gestion des horaires</value></data>
+  <data name="Appointment calendar" xml:space="preserve"><value>Calendrier des rendez-vous</value></data>
+  <data name="Municipality Desk" xml:space="preserve"><value>Bureau municipal</value></data>
+  <data name="Serving municipalities in Lebanon" xml:space="preserve"><value>Au service des municipalités au Liban</value></data>
+  <data name="You" xml:space="preserve"><value>Vous</value></data>
+  <data name="External AI" xml:space="preserve"><value>IA externe</value></data>
+  <data name="Local summary, not AI" xml:space="preserve"><value>Résumé local, pas une réponse d&#x27;IA</value></data>
+  <data name="Send" xml:space="preserve"><value>Envoyer</value></data>
+  <data name="Clear conversation" xml:space="preserve"><value>Effacer la conversation</value></data>
+  <data name="Available" xml:space="preserve"><value>Disponible</value></data>
+  <data name="Booked" xml:space="preserve"><value>Réservé</value></data>
+  <data name="Fully booked" xml:space="preserve"><value>Complet</value></data>
+  <data name="Blocked" xml:space="preserve"><value>Bloqué</value></data>
+  <data name="Past" xml:space="preserve"><value>Passé</value></data>
+  <data name="Approved" xml:space="preserve"><value>Approuvé</value></data>
+  <data name="Please enter your email." xml:space="preserve"><value>Veuillez saisir l&#x27;adresse e-mail.</value></data>
+  <data name="Please enter a valid email address." xml:space="preserve"><value>Veuillez saisir une adresse e-mail valide.</value></data>
+  <data name="Please enter your password." xml:space="preserve"><value>Veuillez saisir le mot de passe.</value></data>
+  <data name="Please enter your full name." xml:space="preserve"><value>Veuillez saisir le nom complet.</value></data>
+  <data name="Please open a new report form and try again." xml:space="preserve"><value>Veuillez ouvrir un nouveau formulaire et réessayer.</value></data>
+  <data name="Category must be 100 characters or fewer." xml:space="preserve"><value>La catégorie ne doit pas dépasser 100 caractères.</value></data>
+  <data name="Description must be 2,000 characters or fewer." xml:space="preserve"><value>La description ne doit pas dépasser 2 000 caractères.</value></data>
+  <data name="Location must be 500 characters or fewer." xml:space="preserve"><value>Le lieu ne doit pas dépasser 500 caractères.</value></data>
+  <data name="Please select a category from the available options." xml:space="preserve"><value>Veuillez choisir une catégorie parmi les options proposées.</value></data>
+  <data name="Invalid email or password." xml:space="preserve"><value>Adresse e-mail ou mot de passe incorrect.</value></data>
+  <data name="This account is temporarily locked. Try again later." xml:space="preserve"><value>Ce compte est temporairement verrouillé. Réessayez plus tard.</value></data>
+  <data name="Password must be at least {0} characters." xml:space="preserve"><value>Le mot de passe doit contenir au moins {0} caractères.</value></data>
+  <data name="Password must include a digit." xml:space="preserve"><value>Le mot de passe doit contenir un chiffre.</value></data>
+  <data name="Password must include a lowercase letter." xml:space="preserve"><value>Le mot de passe doit contenir une minuscule.</value></data>
+  <data name="Password must include an uppercase letter." xml:space="preserve"><value>Le mot de passe doit contenir une majuscule.</value></data>
+  <data name="Password must include a symbol." xml:space="preserve"><value>Le mot de passe doit contenir un symbole.</value></data>
+  <data name="An account with this email already exists." xml:space="preserve"><value>Un compte avec cette adresse e-mail existe déjà.</value></data>
+  <data name="Enter a currency when a fee is configured." xml:space="preserve"><value>Indiquez la devise lorsqu&#x27;un montant est configuré.</value></data>
+  <data name="Choose a municipal announcement type." xml:space="preserve"><value>Choisissez un type d&#x27;annonce municipale.</value></data>
+  <data name="An Arabic title is required when Arabic publication is selected." xml:space="preserve"><value>Un titre arabe est requis lorsque la publication en arabe est sélectionnée.</value></data>
+  <data name="A French title is required when French publication is selected." xml:space="preserve"><value>Un titre français est requis lorsque la publication en français est sélectionnée.</value></data>
+  <data name="Choose at least one publication language." xml:space="preserve"><value>Choisissez au moins une langue de publication.</value></data>
+  <data name="The status could not be saved. Please reload the case before trying again." xml:space="preserve"><value>Le statut n&#x27;a pas pu être enregistré. Rechargez le dossier avant de réessayer.</value></data>
+  <data name="Select a valid role." xml:space="preserve"><value>Sélectionnez un rôle valide.</value></data>
+  <data name="A staff account with this email already exists." xml:space="preserve"><value>Un compte d&#x27;agent avec cette adresse e-mail existe déjà.</value></data>
+  <data name="Answers come from published services, announcements, offices, and your own records. Missing official information is stated as missing." xml:space="preserve"><value>Les réponses s&#x27;appuient sur les services, annonces et bureaux publiés, ainsi que sur vos dossiers. Une information officielle absente est signalée comme telle.</value></data>
+  <data name="Ask about a published service" xml:space="preserve"><value>Posez une question sur un service publié</value></data>
+  <data name="Open the full assistant" xml:space="preserve"><value>Ouvrir l&#x27;assistant</value></data>
+  <data name="What municipal services are available?" xml:space="preserve"><value>Quels services municipaux sont disponibles ?</value></data>
+  <data name="What documents are required?" xml:space="preserve"><value>Quels documents sont requis ?</value></data>
+  <data name="How can I check my complaint?" xml:space="preserve"><value>Comment suivre ma plainte ?</value></data>
+  <data name="How do I pay a municipal invoice?" xml:space="preserve"><value>Comment payer une facture municipale ?</value></data>
+  <data name="Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Payments" xml:space="preserve"><value>Paiements</value></data>
+  <data name="Staff assistant" xml:space="preserve"><value>Assistant du personnel</value></data>
+  <data name="Baladi staff assistant" xml:space="preserve"><value>Assistant du personnel Baladi</value></data>
+  <data name="Operational answers use records this account is allowed to see. Citizen identity is limited to administrators and managers." xml:space="preserve"><value>Les réponses opérationnelles utilisent les dossiers autorisés pour ce compte. L&#x27;identité du citoyen est réservée aux administrateurs et aux responsables.</value></data>
+  <data name="Ask about pending complaints or unpaid invoices" xml:space="preserve"><value>Interrogez les plaintes en attente ou les factures impayées</value></data>
+  <data name="Toggle navigation" xml:space="preserve"><value>Afficher le menu</value></data>
+  <data name="Office" xml:space="preserve"><value>Bureau</value></data>
+  <data name="Date" xml:space="preserve"><value>Date</value></data>
+  <data name="View" xml:space="preserve"><value>Affichage</value></data>
+  <data name="Day" xml:space="preserve"><value>Jour</value></data>
+  <data name="Week" xml:space="preserve"><value>Semaine</value></data>
+  <data name="Month" xml:space="preserve"><value>Mois</value></data>
+  <data name="Show" xml:space="preserve"><value>Afficher</value></data>
+  <data name="Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Confirm booking" xml:space="preserve"><value>Confirmer la réservation</value></data>
+  <data name="Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Appointments are not currently available because the municipality has not published a visit service and an office schedule." xml:space="preserve"><value>Les rendez-vous ne sont pas disponibles : la municipalité n&#x27;a publié ni service sur rendez-vous ni horaire de bureau.</value></data>
+  <data name="Appointments are not currently available because no office schedule is published for this date." xml:space="preserve"><value>Aucun horaire de bureau n&#x27;est publié pour cette date.</value></data>
+  <data name="Appointment history" xml:space="preserve"><value>Historique des rendez-vous</value></data>
+  <data name="Complete" xml:space="preserve"><value>Terminer</value></data>
+  <data name="No-show" xml:space="preserve"><value>Absence</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Requested" xml:space="preserve"><value>Demandé</value></data>
+  <data name="Confirmed" xml:space="preserve"><value>Confirmé</value></data>
+  <data name="Completed" xml:space="preserve"><value>Terminé</value></data>
+  <data name="NoShow" xml:space="preserve"><value>Absence</value></data>
+  <data name="Municipal fees and invoices" xml:space="preserve"><value>Taxes et factures municipales</value></data>
+  <data name="Tax payments" xml:space="preserve"><value>Paiements fiscaux</value></data>
+  <data name="Electricity bills" xml:space="preserve"><value>Factures d&#x27;électricité</value></data>
+  <data name="Water bills" xml:space="preserve"><value>Factures d&#x27;eau</value></data>
+  <data name="Other municipal charges" xml:space="preserve"><value>Autres redevances municipales</value></data>
+  <data name="Sandbox simulation" xml:space="preserve"><value>Simulation</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Indisponible</value></data>
+  <data name="Account or bill reference" xml:space="preserve"><value>Référence du compte ou de la facture</value></data>
+  <data name="Look up bill" xml:space="preserve"><value>Consulter la facture</value></data>
+  <data name="Municipal invoices use a labelled sandbox. Tax, electricity, and water providers are unavailable unless a sandbox bill reference was configured. No card number is collected, and no official balance is invented." xml:space="preserve"><value>Les factures municipales utilisent une simulation identifiée. Les impôts, l&#x27;électricité et l&#x27;eau ne sont pas connectés sauf référence d&#x27;essai configurée. Aucun numéro de carte n&#x27;est demandé et aucun solde officiel n&#x27;est inventé.</value></data>
+</root>

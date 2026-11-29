@@ -1,26 +1,28 @@
 @model MunicipalCase
-<div class="card mb-3">
-    <div class="card-body">
-        <h2 class="h4">@Model.CaseNumber</h2>
-        <dl class="row mb-0">
-            <dt class="col-sm-3">Report ID</dt>
-            <dd class="col-sm-9 text-break">@Model.ReportId</dd>
-            <dt class="col-sm-3">Category</dt>
-            <dd class="col-sm-9">@Model.Category</dd>
-            <dt class="col-sm-3">Department</dt>
-            <dd class="col-sm-9">@Model.Department</dd>
-            <dt class="col-sm-3">Description</dt>
-            <dd class="col-sm-9 text-break" style="white-space: pre-wrap">@Model.Description</dd>
-            <dt class="col-sm-3">Location</dt>
-            <dd class="col-sm-9 text-break">@Model.Location</dd>
-            <dt class="col-sm-3">Current status</dt>
-            <dd class="col-sm-9"><partial name="_StatusBadge" model="Model.Status" /></dd>
-            <dt class="col-sm-3">Version (development)</dt>
-            <dd class="col-sm-9">@Model.Version</dd>
-            <dt class="col-sm-3">Report created (UTC)</dt>
-            <dd class="col-sm-9">@Model.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")</dd>
-            <dt class="col-sm-3">Updated (UTC)</dt>
-            <dd class="col-sm-9">@(Model.UpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "Not updated yet")</dd>
-        </dl>
+<div class="mb-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <h2 class="h4 mb-0">@Model.CaseNumber</h2>
+        <partial name="_StatusBadge" model="Model.Status" />
     </div>
+    <dl class="row mb-0 baladi-detail-dl">
+        <dt class="col-sm-3 baladi-muted">Category</dt>
+        <dd class="col-sm-9">@Model.Category</dd>
+        <dt class="col-sm-3 baladi-muted">Department</dt>
+        <dd class="col-sm-9">@Model.Department</dd>
+        <dt class="col-sm-3 baladi-muted">Priority</dt>
+        <dd class="col-sm-9"><partial name="_PriorityBadge" model="Baladi.MunicipalityDesk.Services.CasePresentationHelper.PriorityLabel(Model)" /></dd>
+        <dt class="col-sm-3 baladi-muted">Location</dt>
+        <dd class="col-sm-9 text-break">@Model.Location</dd>
+        <partial name="_PlaceNames" model="@(Model.Location ?? string.Empty)" />
+        <dt class="col-sm-3 baladi-muted">Description</dt>
+        <dd class="col-sm-9 text-break" style="white-space: pre-wrap">@Model.Description</dd>
+        <dt class="col-sm-3 baladi-muted">Report ID</dt>
+        <dd class="col-sm-9 text-break small">@Model.ReportId</dd>
+        <dt class="col-sm-3 baladi-muted">Created (UTC)</dt>
+        <dd class="col-sm-9">@Model.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")</dd>
+        <dt class="col-sm-3 baladi-muted">Updated (UTC)</dt>
+        <dd class="col-sm-9">@(Model.UpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "Not updated yet")</dd>
+        <dt class="col-sm-3 baladi-muted">Version</dt>
+        <dd class="col-sm-9">@Model.Version</dd>
+    </dl>
 </div>

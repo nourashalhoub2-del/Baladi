@@ -1,0 +1,24 @@
+@model IReadOnlyList<Baladi.MunicipalityDesk.Models.MunicipalApplication>
+@using Baladi.MunicipalityDesk.Security
+@{
+    ViewData["Title"] = "Service applications";
+    var canManage = User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Manager);
+}
+<h1 class="h3">Service applications</h1>
+@foreach (var item in Model)
+{
+    <article class="baladi-card p-3 mb-2">
+        <strong>@item.Reference</strong> — @item.ServiceName — @item.Status
+        <p class="mb-1">@item.Details</p>
+        @if (canManage)
+        {
+            <form asp-action="Status" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@item.ApplicationId" />
+                <button name="status" value="UnderReview" class="btn btn-sm btn-outline-secondary">Under review</button>
+                <button name="status" value="Completed" class="btn btn-sm btn-outline-success">Complete</button>
+                <button name="status" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button>
+            </form>
+        }
+    </article>
+}

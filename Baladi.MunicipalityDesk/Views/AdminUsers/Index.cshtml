@@ -3,9 +3,14 @@
     ViewData["Title"] = "Staff accounts";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="mb-0">Staff accounts</h1>
-    <a class="btn btn-primary" asp-action="Create">Add staff</a>
+<div class="baladi-page-hero-compact baladi-hero baladi-hero-scenic" style="min-height:auto;margin-bottom:1rem;">
+    <h1 class="h3 mb-1">Staff</h1>
+    <p class="mb-0 opacity-90">Municipal user accounts and roles.</p>
+</div>
+
+<div class="baladi-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="baladi-muted small">@Model.Count staff member(s)</span>
+    <a class="baladi-btn-primary" asp-action="Create">Add staff</a>
 </div>
 
 @if (TempData["SuccessMessage"] is string success)
@@ -13,22 +18,24 @@
     <div class="alert alert-success">@success</div>
 }
 
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Roles</th>
-        </tr>
-    </thead>
-    <tbody>
-    @foreach (var user in Model)
-    {
-        <tr>
-            <td>@user.FullName</td>
-            <td>@user.Email</td>
-            <td>@string.Join(", ", user.Roles)</td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="baladi-card baladi-table-card">
+    <table class="baladi-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Roles</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td>@user.FullName</td>
+                <td>@user.Email</td>
+                <td><span class="badge text-bg-light border">@string.Join(", ", user.Roles)</span></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

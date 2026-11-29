@@ -8,6 +8,10 @@
 
     const toast = document.getElementById('live-update-toast');
 
+    connection.on('appointmentChanged', function () {
+        if (document.getElementById('appointment-calendar')) window.location.reload();
+    });
+
     connection.on('reportStatusChanged', function (payload) {
         const row = document.querySelector(`[data-report-id="${payload.reportId}"]`);
         if (row) {

@@ -21,6 +21,5 @@
     window.addEventListener('pageshow', () => {
         submitting = false;
         button.disabled = false;
-        button.textContent = 'Submit Report';
     });
 })();

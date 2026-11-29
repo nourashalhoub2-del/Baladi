@@ -1,0 +1,57 @@
+.baladi-table-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.baladi-table-card .card-head {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid rgba(7, 84, 56, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+}
+
+.baladi-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: .88rem;
+}
+
+.baladi-table th {
+    text-align: start;
+    font-weight: 600;
+    color: var(--baladi-muted);
+    background: #fbfdf9;
+    padding: .75rem 1rem;
+    white-space: nowrap;
+}
+
+.baladi-table td {
+    padding: .8rem 1rem;
+    border-top: 1px solid rgba(7, 84, 56, 0.06);
+    vertical-align: middle;
+}
+
+.baladi-table tbody tr:hover { background: #f6fbf7; }
+
+.baladi-priority-high { background: #fde8e8; color: #991b1b; }
+.baladi-priority-medium { background: #fef3c7; color: #92400e; }
+.baladi-priority-low { background: #dcefe0; color: #065f46; }
+
+.baladi-badge {
+    display: inline-block;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.baladi-status-submitted { background: #e5e7eb; color: #374151; }
+.baladi-status-underreview { background: #fef3c7; color: #92400e; }
+.baladi-status-inprogress { background: #dbeafe; color: #1d4ed8; }
+.baladi-status-resolved { background: #dcefe0; color: #065f46; }
+.baladi-status-rejected { background: #fde8e8; color: #991b1b; }
+.baladi-status-cancelled { background: #f3f4f6; color: #6b7280; }

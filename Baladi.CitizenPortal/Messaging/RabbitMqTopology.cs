@@ -77,6 +77,41 @@ public sealed class RabbitMqTopology : IAsyncDisposable
                 exchange: _options.ExchangeName,
                 routingKey: _options.CaseStatusChangedRoutingKey,
                 cancellationToken: cancellationToken);
+            await _channel.QueueDeclareAsync(
+                queue: _options.CitizenContentQueue,
+                durable: true,
+                exclusive: false,
+                autoDelete: false,
+                cancellationToken: cancellationToken);
+            await _channel.QueueBindAsync(
+                queue: _options.CitizenContentQueue,
+                exchange: _options.ExchangeName,
+                routingKey: _options.PublicContentRoutingKey,
+                cancellationToken: cancellationToken);
+            await _channel.QueueDeclareAsync(
+                queue: _options.MunicipalityOperationsQueue,
+                durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken);
+            await _channel.QueueDeclareAsync(
+                queue: _options.CitizenOperationsQueue,
+                durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken);
+            await _channel.QueueBindAsync(
+                queue: _options.MunicipalityOperationsQueue,
+                exchange: _options.ExchangeName,
+                routingKey: _options.CitizenOperationRoutingKey,
+                cancellationToken: cancellationToken);
+            await _channel.QueueBindAsync(
+                queue: _options.CitizenOperationsQueue,
+                exchange: _options.ExchangeName,
+                routingKey: _options.MunicipalityOperationRoutingKey,
+                cancellationToken: cancellationToken);
+            await _channel.QueueDeclareAsync(
+                queue: _options.MunicipalityPaymentsQueue,
+                durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken);
+            await _channel.QueueBindAsync(
+                queue: _options.MunicipalityPaymentsQueue,
+                exchange: _options.ExchangeName,
+                routingKey: _options.PaymentEventRoutingKey,
+                cancellationToken: cancellationToken);
 
             await RabbitMqReliabilityTopology.DeclareAsync(_channel, _options, cancellationToken);
 

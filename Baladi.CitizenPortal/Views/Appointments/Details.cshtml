@@ -1,0 +1,23 @@
+@model Baladi.CitizenPortal.Models.CitizenAppointment
+@using Baladi.SharedContracts
+@{
+    ViewData["Title"] = Model.Reference;
+    ViewData["BaladiShell"] = "app";
+}
+<div class="baladi-card p-4">
+    <h1 class="h4">@Model.Reference</h1>
+    @if (TempData["AppointmentError"] is string error) { <div class="alert alert-warning">@error</div> }
+    <p>@Model.ServiceName at @Model.OfficeName</p>
+    <p>@LebanonTime.Format(Model.StartsAtUtc, null)</p>
+    <p>Status: <strong>@Model.Status</strong></p>
+    <p>@Model.Notes</p>
+    @if (Model.Status is "Requested" or "Confirmed")
+    {
+        <form asp-action="Cancel" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.AppointmentId" />
+            <button class="btn btn-outline-danger" type="submit">Cancel appointment</button>
+        </form>
+    }
+    <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+</div>

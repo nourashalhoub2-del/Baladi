@@ -27,4 +27,16 @@ public sealed class CitizenRealtimeNotifier : ICitizenRealtimeNotifier
                 version
             }, cancellationToken);
     }
+
+    public Task NotifyAppointmentChangedAsync(string? citizenUserId, Guid appointmentId, string status,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(citizenUserId))
+        {
+            return Task.CompletedTask;
+        }
+
+        return _hub.Clients.Group(ReportUpdatesHub.CitizenGroup(citizenUserId))
+            .SendAsync("appointmentChanged", new { appointmentId, status }, cancellationToken);
+    }
 }

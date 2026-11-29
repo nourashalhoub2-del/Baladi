@@ -36,6 +36,9 @@ public sealed class RabbitMqPublisher : IMessagePublisher, IAsyncDisposable
         {
             ReportCreated report => report.MessageId,
             CaseStatusChanged status => status.MessageId,
+            PublicContentPublished content => content.MessageId,
+            CivicOperation operation => operation.MessageId,
+            PaymentEvent payment => payment.MessageId,
             _ => throw new ArgumentException("Unsupported event type.", nameof(message))
         };
         return PublishStoredAsync(id, typeof(TMessage).Name, routingKey,

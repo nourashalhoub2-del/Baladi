@@ -1,0 +1,22 @@
+@model IReadOnlyList<Baladi.CitizenPortal.Models.ServiceApplication>
+@{
+    ViewData["Title"] = "My applications";
+    ViewData["BaladiShell"] = "app";
+    var services = (IReadOnlyList<Baladi.CitizenPortal.Models.PublicServiceItem>)ViewBag.Services;
+}
+<h1 class="h3">My applications</h1>
+@if (TempData["ApplicationError"] is string error) { <div class="alert alert-warning">@error</div> }
+<form asp-action="Create" method="post" class="baladi-card p-3 mb-3">
+    @Html.AntiForgeryToken()
+    <label class="form-label">Service</label>
+    <select name="serviceId" class="form-select mb-2">
+        @foreach (var service in services) { <option value="@service.ServiceId">@service.NameEn</option> }
+    </select>
+    <label class="form-label">What do you need?</label>
+    <textarea name="details" class="form-control" required maxlength="2000"></textarea>
+    <button class="baladi-btn-primary mt-3" type="submit">Submit application</button>
+</form>
+@foreach (var item in Model)
+{
+    <article class="baladi-card p-3 mb-2"><strong>@item.Reference</strong> — @item.ServiceName — @item.Status<p class="mb-0">@item.Details</p></article>
+}

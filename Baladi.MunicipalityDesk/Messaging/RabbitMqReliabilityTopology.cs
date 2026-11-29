@@ -22,7 +22,11 @@ public static class RabbitMqReliabilityTopology
             (options.MunicipalityQueue, options.ReportCreatedRoutingKey),
             (options.MunicipalityQueue, options.ReportDetailsChangedRoutingKey),
             (options.MunicipalityQueue, options.ReportCancelledRoutingKey),
-            (options.CitizenQueue, options.CaseStatusChangedRoutingKey)
+            (options.CitizenQueue, options.CaseStatusChangedRoutingKey),
+            (options.CitizenContentQueue, options.PublicContentRoutingKey),
+            (options.MunicipalityOperationsQueue, options.CitizenOperationRoutingKey),
+            (options.CitizenOperationsQueue, options.MunicipalityOperationRoutingKey),
+            (options.MunicipalityPaymentsQueue, options.PaymentEventRoutingKey)
         })
         {
             // Only NEW retry queues get arguments. Existing work queues remain completely unchanged.

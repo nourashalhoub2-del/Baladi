@@ -36,4 +36,10 @@ public sealed class StaffRealtimeNotifier : IStaffRealtimeNotifier
     {
         return _hub.Clients.Group(StaffCasesHub.StaffGroup).SendAsync("dashboardRefresh", cancellationToken);
     }
+
+    public Task NotifyAppointmentChangedAsync(Guid appointmentId, string status, CancellationToken cancellationToken = default)
+    {
+        return _hub.Clients.Group(StaffCasesHub.StaffGroup)
+            .SendAsync("appointmentChanged", new { appointmentId, status }, cancellationToken);
+    }
 }

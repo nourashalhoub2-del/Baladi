@@ -1,0 +1,38 @@
+@using Baladi.MunicipalityDesk.Security
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string Active(string name) => string.Equals(ctrl, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+
+<aside class="baladi-sidebar" id="baladiSidebar" data-i18n="server">
+    <a class="baladi-brand-mark" asp-controller="Dashboard" asp-action="Index">
+        <img src="~/images/baladi-logo.png" alt="Baladi — Municipal Services Platform" class="baladi-logo on-dark" />
+    </a>
+    <nav>
+        <ul class="baladi-nav-list">
+            <li><a class="baladi-nav-link @Active("Dashboard")" asp-controller="Dashboard" asp-action="Index">@T["Dashboard"]</a></li>
+            <li>
+                <a class="baladi-nav-link @Active("Cases")" asp-controller="Cases" asp-action="Index">
+                    @T["Complaints"]
+                    @await Component.InvokeAsync("BaladiNavStats")
+                </a>
+            </li>
+            <li><a class="baladi-nav-link @Active("Applications")" asp-controller="Applications" asp-action="Index">@T["Service applications"]</a></li>
+            <li><a class="baladi-nav-link @Active("MunicipalServices")" asp-controller="MunicipalServices" asp-action="Index">@T["Municipal services"]</a></li>
+            <li><a class="baladi-nav-link @Active("Appointments")" asp-controller="Appointments" asp-action="Index">@T["Appointment calendar"]</a></li>
+            <li><a class="baladi-nav-link @Active("Offices")" asp-controller="Offices" asp-action="Index">@T["Schedule management"]</a></li>
+            <li><a class="baladi-nav-link @Active("Payments")" asp-controller="Payments" asp-action="Index">@T["Payments and finance"]</a></li>
+            <li><a class="baladi-nav-link @Active("Announcements")" asp-controller="Announcements" asp-action="Index">@T["Announcements"]</a></li>
+            <li><a class="baladi-nav-link @Active("Departments")" asp-controller="Departments" asp-action="Index">@T["Departments and staff"]</a></li>
+            <li><a class="baladi-nav-link @Active("Dashboard")" asp-controller="Dashboard" asp-action="Index" asp-fragment="analytics">@T["Analytics and reports"]</a></li>
+            <li><a class="baladi-nav-link @Active("Assistant")" asp-controller="Assistant" asp-action="Index">@T["Baladi AI Assistant"]</a></li>
+            @if (User.IsInRole(RoleNames.Admin))
+            {
+                <li><a class="baladi-nav-link @Active("AdminUsers")" asp-controller="AdminUsers" asp-action="Index">@T["System administration"]</a></li>
+            }
+        </ul>
+    </nav>
+    <div class="baladi-sidebar-footer">
+        <p class="mb-1 mt-2">@T["Serving municipalities in Lebanon"]</p>
+    </div>
+</aside>

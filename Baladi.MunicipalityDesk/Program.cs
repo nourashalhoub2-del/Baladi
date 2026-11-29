@@ -9,10 +9,29 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddLocalization();
+builder.Services.AddControllersWithViews()
+    .AddDataAnnotationsLocalization(options =>
+    {
+        options.DataAnnotationLocalizerProvider = (_, factory) =>
+            factory.Create(typeof(Baladi.SharedContracts.Localization.SharedResource));
+    });
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    var cultures = new[] { "en", "ar", "fr" };
+    options.SetDefaultCulture("en")
+        .AddSupportedCultures(cultures)
+        .AddSupportedUICultures(cultures);
+    options.RequestCultureProviders.Clear();
+    options.RequestCultureProviders.Add(new Microsoft.AspNetCore.Localization.QueryStringRequestCultureProvider());
+    options.RequestCultureProviders.Add(new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider());
+});
 builder.Services.AddSignalR();
 
 builder.Services.Configure<SeedAdminOptions>(builder.Configuration.GetSection(SeedAdminOptions.SectionName));
+builder.Services.Configure<AiClassificationOptions>(builder.Configuration.GetSection(AiClassificationOptions.SectionName));
+builder.Services.AddHttpClient("baladi-ai");
+builder.Services.AddScoped<IStaffAssistant, StaffAssistantService>();
 
 builder.Services.AddIdentity<StaffUser, IdentityRole>(options =>
     {
@@ -27,6 +46,7 @@ builder.Services.AddIdentity<StaffUser, IdentityRole>(options =>
         options.Lockout.AllowedForNewUsers = true;
     })
     .AddEntityFrameworkStores<MunicipalityDbContext>()
+    .AddErrorDescriber<Baladi.SharedContracts.Localization.LocalizedIdentityErrors>()
     .AddDefaultTokenProviders();
 
 builder.Services.ConfigureApplicationCookie(options =>
@@ -55,6 +75,8 @@ builder.Services.AddHostedService<OutboxPublisherService>();
 builder.Services.AddHostedService<ReportCreatedConsumer>();
 builder.Services.AddHostedService<ReportDetailsChangedConsumer>();
 builder.Services.AddHostedService<ReportCancelledConsumer>();
+builder.Services.AddHostedService<CivicOperationConsumer>();
+builder.Services.AddHostedService<PaymentEventConsumer>();
 
 var connectionString = builder.Configuration.GetConnectionString("MunicipalityConnection")
     ?? throw new InvalidOperationException("Connection string 'MunicipalityConnection' was not found.");
@@ -71,6 +93,10 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<CaseExportService>();
 builder.Services.AddSingleton<IStaffRealtimeNotifier, StaffRealtimeNotifier>();
 builder.Services.AddScoped<StaffIdentitySeeder>();
+builder.Services.AddScoped<MunicipalContentSeeder>();
+builder.Services.AddScoped<DeskOperationsService>();
+builder.Services.AddHealthChecks()
+    .AddCheck<SqlServerHealthCheck>("sql");
 
 var app = builder.Build();
 
@@ -78,6 +104,10 @@ using (var scope = app.Services.CreateScope())
 {
     var seeder = scope.ServiceProvider.GetRequiredService<StaffIdentitySeeder>();
     await seeder.SeedAsync();
+    var content = scope.ServiceProvider.GetRequiredService<MunicipalContentSeeder>();
+    await content.SeedAsync();
+    var operations = scope.ServiceProvider.GetRequiredService<DeskOperationsService>();
+    await operations.EnsureDefaultsAsync();
 }
 
 if (!app.Environment.IsDevelopment())
@@ -88,6 +118,22 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.UseRequestLocalization();
+app.Use(async (context, next) =>
+{
+    var feature = context.Features.Get<Microsoft.AspNetCore.Localization.IRequestCultureFeature>();
+    var uiCulture = feature?.RequestCulture.UICulture.TwoLetterISOLanguageName;
+    if (uiCulture is "ar" or "fr")
+    {
+        var culture = new Microsoft.AspNetCore.Localization.RequestCulture("en", uiCulture);
+        context.Features.Set<Microsoft.AspNetCore.Localization.IRequestCultureFeature>(
+            new Microsoft.AspNetCore.Localization.RequestCultureFeature(culture, feature!.Provider));
+        System.Globalization.CultureInfo.CurrentCulture = culture.Culture;
+        System.Globalization.CultureInfo.CurrentUICulture = culture.UICulture;
+    }
+
+    await next();
+});
 
 app.UseRouting();
 
@@ -99,5 +145,6 @@ app.MapControllerRoute(
     pattern: "{controller=Dashboard}/{action=Index}/{id?}");
 
 app.MapHub<StaffCasesHub>("/hubs/staff-cases");
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

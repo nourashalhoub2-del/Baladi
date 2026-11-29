@@ -1,0 +1,68 @@
+@model Baladi.MunicipalityDesk.ViewModels.MunicipalServiceForm
+@{
+    ViewData["Title"] = Model.ServiceId is null ? "Add service" : "Edit service";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<form asp-action="Save" method="post" class="baladi-card p-4">
+    @Html.AntiForgeryToken()
+    <input asp-for="ServiceId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="NameEn" class="form-label">Name (English)</label>
+            <input asp-for="NameEn" class="form-control" />
+            <span asp-validation-for="NameEn" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="NameAr" class="form-label">الاسم بالعربية</label>
+            <input asp-for="NameAr" class="form-control" dir="rtl" />
+            <span asp-validation-for="NameAr" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="NameFr" class="form-label">Nom en français</label>
+            <input asp-for="NameFr" class="form-control" />
+            <span asp-validation-for="NameFr" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="SummaryEn" class="form-label">Summary (English)</label>
+            <textarea asp-for="SummaryEn" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="col-12">
+            <label asp-for="SummaryAr" class="form-label">الملخص بالعربية</label>
+            <textarea asp-for="SummaryAr" class="form-control" rows="3" dir="rtl"></textarea>
+        </div>
+        <div class="col-12">
+            <label asp-for="SummaryFr" class="form-label">Résumé en français</label>
+            <textarea asp-for="SummaryFr" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="SortOrder" class="form-label">Order</label>
+            <input asp-for="SortOrder" class="form-control" />
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Visible to residents</label>
+            </div>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+                <input asp-for="RequiresAppointment" class="form-check-input" />
+                <label asp-for="RequiresAppointment" class="form-check-label">Requires an in-person appointment</label>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="FeeAmount" class="form-label">Fee amount (leave empty if the municipality has not set one)</label>
+            <input asp-for="FeeAmount" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="FeeCurrency" class="form-label">Currency</label>
+            <input asp-for="FeeCurrency" class="form-control" maxlength="3" placeholder="LBP" />
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="baladi-btn-primary">Save and publish</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+    </div>
+</form>

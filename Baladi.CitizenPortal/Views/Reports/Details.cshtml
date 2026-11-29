@@ -1,51 +1,74 @@
 @model Report
 @using Baladi.CitizenPortal.Services
+@using Baladi.SharedContracts.Enums
 @{
     ViewData["Title"] = "Report Details";
+    ViewData["BaladiShell"] = "app";
     var deliveryWarning = TempData["WarningMessage"] as string;
     var canEdit = ViewBag.CanEdit as bool? == true;
     var canCancel = ViewBag.CanCancel as bool? == true;
+    string StepClass(ReportStatus threshold) =>
+        (int)Model.Status >= (int)threshold ? "done" : "";
+    var currentStep = Model.Status switch
+    {
+        ReportStatus.Submitted => "submitted",
+        ReportStatus.UnderReview or ReportStatus.Assigned => "review",
+        ReportStatus.InProgress => "progress",
+        ReportStatus.Resolved or ReportStatus.Closed => "resolved",
+        _ => "submitted"
+    };
 }
 
 @if (TempData["SuccessMessage"] is string successMessage)
 {
     <div class="alert alert-success" role="status">@successMessage</div>
 }
-
-<h1>Report Details</h1>
-<p>Keep this case number for follow-up. Please do not submit the same report again.</p>
 @if (deliveryWarning is not null)
 {
     <div class="alert alert-warning" role="alert">@deliveryWarning</div>
 }
 
-<div class="card mb-3">
-    <div class="card-body">
-        <h2 class="h4">@Model.CaseNumber</h2>
+<div class="baladi-page-hero-compact mb-3">
+    <h1 class="h3 mb-1">@Model.CaseNumber</h1>
+    <p class="mb-0 opacity-90">Complaint details and status progression.</p>
+</div>
+
+<div class="baladi-detail-grid">
+    <div class="baladi-card p-4">
         <dl class="row mb-0">
-            <dt class="col-sm-3">Category</dt>
-            <dd class="col-sm-9">@Model.Category</dd>
-            <dt class="col-sm-3">Description</dt>
-            <dd class="col-sm-9 text-break" style="white-space: pre-wrap">@Model.Description</dd>
-            <dt class="col-sm-3">Location</dt>
-            <dd class="col-sm-9 text-break">@Model.Location</dd>
-            <dt class="col-sm-3">Current status</dt>
-            <dd class="col-sm-9"><partial name="_StatusBadge" model="Model.Status" /></dd>
-            <dt class="col-sm-3">Version</dt>
-            <dd class="col-sm-9">@Model.Version</dd>
-            <dt class="col-sm-3">Created (UTC)</dt>
-            <dd class="col-sm-9">@Model.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")</dd>
-            <dt class="col-sm-3">Updated (UTC)</dt>
-            <dd class="col-sm-9">@(Model.UpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "Not updated yet")</dd>
+            <dt class="col-sm-4 baladi-muted">Category</dt>
+            <dd class="col-sm-8">@Model.Category</dd>
+            <dt class="col-sm-4 baladi-muted">Location</dt>
+            <dd class="col-sm-8 text-break">@Model.Location</dd>
+            <partial name="_PlaceNames" model="@(Model.Location ?? string.Empty)" />
+            <dt class="col-sm-4 baladi-muted">Description</dt>
+            <dd class="col-sm-8 text-break" style="white-space:pre-wrap">@Model.Description</dd>
+            <dt class="col-sm-4 baladi-muted">Current status</dt>
+            <dd class="col-sm-8"><partial name="_StatusBadge" model="Model.Status" /></dd>
+            <dt class="col-sm-4 baladi-muted">Created (UTC)</dt>
+            <dd class="col-sm-8">@Model.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")</dd>
+            <dt class="col-sm-4 baladi-muted">Last update (UTC)</dt>
+            <dd class="col-sm-8">@(Model.UpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "Not updated yet")</dd>
         </dl>
+    </div>
+    <div class="baladi-card p-4">
+        <h2 class="h6 fw-bold mb-3">Status timeline</h2>
+        <ol class="baladi-timeline">
+            <li class="@StepClass(ReportStatus.Submitted) @(currentStep == "submitted" ? "current" : "")">Submitted to municipality</li>
+            <li class="@StepClass(ReportStatus.UnderReview) @(currentStep == "review" ? "current" : "")">Under review / assigned</li>
+            <li class="@StepClass(ReportStatus.InProgress) @(currentStep == "progress" ? "current" : "")">Work in progress</li>
+            <li class="@StepClass(ReportStatus.Resolved) @(currentStep == "resolved" ? "current" : "")">Resolved</li>
+        </ol>
+        <p class="baladi-muted small mb-0">Timeline reflects your current status from municipal updates.</p>
     </div>
 </div>
 
-<div class="d-flex flex-wrap gap-2">
-    <a asp-action="Index" class="btn btn-outline-secondary">Back to My Reports</a>
+<div class="d-flex flex-wrap gap-2 mt-3">
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to My Complaints</a>
+    <a asp-controller="Payments" asp-action="Pay" asp-route-id="@Model.ReportId" class="btn btn-outline-success">Pay service fee (sandbox)</a>
     @if (canEdit)
     {
-        <a asp-action="Edit" asp-route-id="@Model.ReportId" class="btn btn-primary">Edit report</a>
+        <a asp-action="Edit" asp-route-id="@Model.ReportId" class="baladi-btn-primary">Edit report</a>
     }
     @if (canCancel)
     {
@@ -58,6 +81,6 @@
     }
     @if (deliveryWarning is null)
     {
-        <a asp-action="Create" class="btn btn-outline-primary">Submit Another Report</a>
+        <a asp-action="Create" class="btn btn-outline-success">Submit Another Report</a>
     }
 </div>

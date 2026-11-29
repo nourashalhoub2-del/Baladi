@@ -9,4 +9,7 @@ public sealed class NoOpStaffRealtimeNotifier : IStaffRealtimeNotifier
         CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task NotifyDashboardRefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task NotifyAppointmentChangedAsync(Guid appointmentId, string status, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
 }

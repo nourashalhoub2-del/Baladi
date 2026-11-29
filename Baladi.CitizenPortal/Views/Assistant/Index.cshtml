@@ -1,0 +1,36 @@
+@model IReadOnlyList<Baladi.CitizenPortal.Models.AssistantTurn>
+@{
+    ViewData["Title"] = T["Baladi AI Assistant"].Value;
+    ViewData["BaladiShell"] = "app";
+}
+<h1 class="h3">@T["Baladi AI Assistant"]</h1>
+<p class="baladi-muted">@T["Answers come from published services, announcements, offices, and your own records. Missing official information is stated as missing."]</p>
+<div class="mb-3">
+    <form asp-controller="Assistant" asp-action="Ask" method="post" class="d-inline">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-secondary" type="submit" name="question" value="What municipal services are available?">Services</button></form>
+    <form asp-controller="Assistant" asp-action="Ask" method="post" class="d-inline">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-secondary" type="submit" name="question" value="What documents are required?">Documents</button></form>
+    <form asp-controller="Assistant" asp-action="Ask" method="post" class="d-inline">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-secondary" type="submit" name="question" value="How can I check my complaint?">My complaints</button></form>
+    <form asp-controller="Assistant" asp-action="Ask" method="post" class="d-inline">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-secondary" type="submit" name="question" value="How do I pay a municipal invoice?">Payments</button></form>
+</div>
+<div class="baladi-card p-3 mb-3" id="assistant-thread" data-i18n="server" style="min-height:12rem">
+    @foreach (var turn in Model)
+    {
+        var label = turn.Role switch { "user" => T["You"].Value, "assistant" => T["External AI"].Value, _ => T["Local summary, not AI"].Value };
+        <div class="assistant-turn">
+            <p class="mb-1"><strong>@label</strong> <span class="baladi-muted small">@turn.CreatedAtUtc.ToLocalTime().ToString("HH:mm")</span></p>
+            @if (turn.Role == "user")
+            {
+                <p>@turn.Text</p>
+            }
+            else
+            {
+                <div class="assistant-message">@Html.Raw(AssistantMarkdown.ToHtml(turn.Text))</div>
+            }
+        </div>
+    }
+</div>
+<form asp-controller="Assistant" asp-action="Ask" method="post" class="d-flex gap-2">
+    @Html.AntiForgeryToken()
+    <input class="form-control" name="question" maxlength="1000" required placeholder="@T["Ask about a published service"]" />
+    <button class="baladi-btn-primary" type="submit">@T["Send"]</button>
+</form>
+<form asp-controller="Assistant" asp-action="Clear" method="post" class="mt-2">@Html.AntiForgeryToken()<button class="btn btn-link" type="submit">@T["Clear conversation"]</button></form>

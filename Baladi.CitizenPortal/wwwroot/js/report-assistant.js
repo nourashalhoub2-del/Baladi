@@ -8,8 +8,17 @@
     if (!description || !suggestButton || !panel) return;
 
     suggestButton.addEventListener('click', async function () {
+        if ((description.value || '').trim().length < 10) {
+            panel.classList.remove('d-none');
+            document.getElementById('ai-suggested-category').textContent = '—';
+            document.getElementById('ai-suggested-department').textContent = '—';
+            document.getElementById('ai-summary').textContent = '—';
+            document.getElementById('ai-confidence').textContent = 'Write at least a short description first.';
+            return;
+        }
         suggestButton.disabled = true;
-        panel.classList.add('d-none');
+        panel.classList.remove('d-none');
+        document.getElementById('ai-confidence').textContent = 'Reviewing your description…';
         try {
             const response = await fetch('/api/complaint-assistant/suggest', {
                 method: 'POST',

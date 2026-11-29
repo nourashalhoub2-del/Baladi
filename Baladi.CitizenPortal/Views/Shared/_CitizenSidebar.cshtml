@@ -1,0 +1,33 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string Active(string controller, string? action = null) =>
+        string.Equals(ctrl, controller, StringComparison.OrdinalIgnoreCase)
+        && (action is null || string.Equals(act, action, StringComparison.OrdinalIgnoreCase))
+            ? "active" : "";
+}
+
+<aside class="baladi-citizen-sidebar" id="citizenSidebar" data-i18n="server">
+    <a class="baladi-brand-mark" asp-controller="Home" asp-action="Index" style="margin-bottom:1.25rem;">
+        <img src="~/images/baladi-logo.png" alt="Baladi — Municipal Services Platform" class="baladi-logo on-dark" />
+    </a>
+    <nav>
+        <ul class="baladi-nav-list" style="list-style:none;padding:0;margin:0;">
+            <li><a class="baladi-nav-link @Active("Home", "Dashboard")" asp-controller="Home" asp-action="Dashboard">@T["Dashboard"]</a></li>
+            <li><a class="baladi-nav-link @Active("PublicInfo", "Services")" asp-controller="PublicInfo" asp-action="Services">@T["Municipal services"]</a></li>
+            <li><a class="baladi-nav-link @Active("Reports", "Create")" asp-controller="Reports" asp-action="Create">@T["Submit Complaint"]</a></li>
+            <li><a class="baladi-nav-link @Active("Reports", "Index")" asp-controller="Reports" asp-action="Index">@T["My Complaints"]</a></li>
+            <li><a class="baladi-nav-link @Active("Applications")" asp-controller="Applications" asp-action="Index">@T["My Applications"]</a></li>
+            <li><a class="baladi-nav-link @Active("Locations")" asp-controller="Locations" asp-action="Index">@T["Municipal map and locations"]</a></li>
+            <li><a class="baladi-nav-link @Active("Appointments")" asp-controller="Appointments" asp-action="Index">@T["Appointments"]</a></li>
+            <li><a class="baladi-nav-link @Active("Payments")" asp-controller="Payments" asp-action="Index">@T["My Payments"]</a></li>
+            <li><a class="baladi-nav-link @Active("Documents")" asp-controller="Documents" asp-action="Index">@T["My Documents"]</a></li>
+            <li><a class="baladi-nav-link @Active("PublicInfo", "Announcements")" asp-controller="PublicInfo" asp-action="Announcements">@T["Announcements"]</a></li>
+            <li><a class="baladi-nav-link @Active("Assistant")" asp-controller="Assistant" asp-action="Index">@T["Baladi AI Assistant"]</a></li>
+            <li><a class="baladi-nav-link @Active("Account", "Profile")" asp-controller="Account" asp-action="Profile">@T["My Profile"]</a></li>
+        </ul>
+    </nav>
+    <div class="baladi-sidebar-footer mt-auto" style="font-size:.75rem;opacity:.85;text-align:center;padding-top:1.5rem;">
+        <p class="mb-1">@T["Serving communities across Lebanon"]</p>
+    </div>
+</aside>

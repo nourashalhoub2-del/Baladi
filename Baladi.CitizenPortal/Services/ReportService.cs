@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Text.Json;
 using Baladi.CitizenPortal.Data;
 using Baladi.CitizenPortal.Messaging;
@@ -76,7 +77,7 @@ public class ReportService : IReportService
                 ? null
                 : model.SuggestedDepartment.Trim(),
             Description = model.Description.Trim(),
-            Location = model.Location.Trim(),
+            Location = FormatLocation(model),
             Status = ReportStatus.Submitted,
             Version = 0,
             CreatedAtUtc = DateTimeOffset.UtcNow,
@@ -313,4 +314,17 @@ public class ReportService : IReportService
     private static bool IsUniqueConstraintViolation(DbUpdateException exception) =>
         exception.InnerException is SqlException sqlException
         && sqlException.Errors.Cast<SqlError>().Any(error => error.Number is 2601 or 2627);
+
+    private static string FormatLocation(CreateReportViewModel model)
+    {
+        var location = model.Location.Trim();
+        if (model.Latitude is null || model.Longitude is null)
+        {
+            return location;
+        }
+
+        var coordinates = string.Format(CultureInfo.InvariantCulture, "({0:0.00000}, {1:0.00000})",
+            model.Latitude.Value, model.Longitude.Value);
+        return location.Contains(coordinates, StringComparison.Ordinal) ? location : location + " " + coordinates;
+    }
 }

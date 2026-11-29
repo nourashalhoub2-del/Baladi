@@ -1,0 +1,25 @@
+# Local RabbitMQ only. If a container named baladi-rabbitmq already exists, do not recreate it.
+# Use: docker start baladi-rabbitmq
+# This file is for a fresh machine: docker compose up -d
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: baladi-rabbitmq
+    hostname: baladi-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: baladi
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change-me}
+    volumes:
+      - baladi-rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  baladi-rabbitmq-data:
+    name: baladi-rabbitmq-data

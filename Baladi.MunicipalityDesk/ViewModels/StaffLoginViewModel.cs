@@ -4,10 +4,10 @@ namespace Baladi.MunicipalityDesk.ViewModels;
 
 public sealed class StaffLoginViewModel
 {
-    [Required, EmailAddress]
+    [Required(ErrorMessage = "Please enter your email."), EmailAddress(ErrorMessage = "Please enter a valid email address."), Display(Name = "Email")]
     public string Email { get; set; } = string.Empty;
 
-    [Required, DataType(DataType.Password)]
+    [Required(ErrorMessage = "Please enter your password."), DataType(DataType.Password), Display(Name = "Password")]
     public string Password { get; set; } = string.Empty;
 
     [Display(Name = "Remember me")]

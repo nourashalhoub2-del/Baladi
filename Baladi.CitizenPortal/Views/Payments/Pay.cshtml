@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "Sandbox payment";
+    ViewData["BaladiShell"] = "app";
+    var reportId = (Guid)ViewBag.ReportId;
+    var fee = (decimal)ViewBag.Fee;
+    var alreadyPaid = ViewBag.AlreadyPaid as bool? == true;
+}
+
+<div class="baladi-card p-4 col-lg-7">
+    <h1 class="h4">Pay municipal service fee</h1>
+    <p class="baladi-muted">This is a <strong>test gateway</strong>. Enter the word SANDBOX to mark the fee paid. Do not enter a card number.</p>
+    <p>Complaint: <code>@reportId</code></p>
+    <p>Amount: <strong>@fee.ToString("0.00") USD</strong></p>
+
+    @if (alreadyPaid)
+    {
+        <div class="alert alert-success">This complaint already has a sandbox payment (@ViewBag.Reference).</div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to payments</a>
+    }
+    else
+    {
+        <form asp-action="Pay" asp-route-id="@reportId" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <div class="mb-3">
+                <label class="form-label" for="confirm">Confirmation word</label>
+                <input class="form-control" id="confirm" name="confirm" autocomplete="off" required maxlength="20" />
+            </div>
+            <button type="submit" class="baladi-btn-primary">Complete sandbox payment</button>
+            <a asp-controller="Reports" asp-action="Details" asp-route-id="@reportId" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    }
+</div>

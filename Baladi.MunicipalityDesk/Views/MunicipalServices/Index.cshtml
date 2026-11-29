@@ -1,0 +1,49 @@
+@model IReadOnlyList<Baladi.MunicipalityDesk.Models.MunicipalService>
+@using Baladi.MunicipalityDesk.Security
+@{
+    ViewData["Title"] = "Municipal services";
+    var canEdit = User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Manager);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-1">Municipal services</h1>
+        <p class="baladi-muted mb-0">Names and descriptions published to residents. Fees and required documents stay blank until you enter them.</p>
+    </div>
+    @if (canEdit)
+    {
+        <a class="baladi-btn-primary" asp-action="Create">Add service</a>
+    }
+</div>
+
+<div class="baladi-card">
+    <table class="table mb-0">
+        <thead>
+            <tr>
+                <th>Service</th>
+                <th>العربية</th>
+                <th>Français</th>
+                <th>Visible</th>
+                @if (canEdit)
+                {
+                    <th></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var service in Model)
+        {
+            <tr>
+                <td>@service.NameEn</td>
+                <td dir="rtl">@service.NameAr</td>
+                <td>@service.NameFr</td>
+                <td>@(service.IsActive ? "Yes" : "No")</td>
+                @if (canEdit)
+                {
+                    <td><a asp-action="Edit" asp-route-id="@service.ServiceId">Edit</a></td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

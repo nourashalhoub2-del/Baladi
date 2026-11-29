@@ -1,0 +1,12 @@
+@model Baladi.MunicipalityDesk.Models.MunicipalPayment
+@{
+    ViewData["Title"] = Model.InvoiceNumber;
+}
+<div class="baladi-card p-4">
+    <h1 class="h4">@Model.InvoiceNumber</h1>
+    <p>@Model.ServiceName — @Model.Description</p>
+    <p>@Model.Amount.ToString("0.00") @Model.Currency — @Model.Status</p>
+    <p>Reference: @(Model.ProviderReference ?? "Not issued")</p>
+    <p class="baladi-muted">Citizen account id is shown to authorized staff for reconciliation: @Model.CitizenUserId</p>
+    <a asp-action="Index">Back</a>
+</div>
