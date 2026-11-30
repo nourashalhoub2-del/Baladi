@@ -91,3 +91,28 @@ a { text-decoration: none; }
 .btn-link { --bs-btn-color: #075438; --bs-btn-hover-color: #063d2a; --bs-btn-active-color: #043322; }
 .pagination { --bs-pagination-color: #075438; --bs-pagination-hover-color: #063d2a; --bs-pagination-focus-color: #063d2a; --bs-pagination-active-bg: #075438; --bs-pagination-active-border-color: #075438; --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(7,84,56,.18); }
 .btn:focus-visible, .baladi-btn-primary:focus-visible { outline: 3px solid #b59a62; outline-offset: 3px; }
+
+/* Bootstrap 5.1 uses fixed button colors, so set properties as well as newer variables. */
+body .btn-primary, body .btn-primary:visited {
+    color: #fff; background-color: #075438; border-color: #075438;
+}
+body .btn-primary:hover, body .btn-primary:focus {
+    color: #fff; background-color: #063d2a; border-color: #063d2a;
+}
+body .btn-primary:active, body .btn-primary.active, body .btn-check:checked + .btn-primary,
+body .btn-check:active + .btn-primary { color: #fff; background-color: #043322; border-color: #043322; }
+body .btn-outline-primary, body .btn-outline-primary:visited { color: #075438; background-color: transparent; border-color: #075438; }
+body .btn-outline-primary:hover, body .btn-outline-primary:active, body .btn-outline-primary.active,
+body .btn-check:checked + .btn-outline-primary, body .btn-check:active + .btn-outline-primary {
+    color: #fff; background-color: #075438; border-color: #075438;
+}
+body .btn-primary:focus, body .btn-primary:active:focus, body .btn-outline-primary:focus,
+body .btn-outline-primary:active:focus, body .btn-check:focus + .btn-primary,
+body .btn-check:focus + .btn-outline-primary { box-shadow: 0 0 0 .25rem rgba(7,84,56,.22); }
+body .btn-primary:disabled, body .btn-primary.disabled { color: #fff; background-color: #075438; border-color: #075438; }
+body .btn-outline-primary:disabled, body .btn-outline-primary.disabled { color: #075438; background-color: transparent; border-color: #075438; }
+body .btn-link, body .btn-link:visited { color: #075438; } body .btn-link:hover { color: #063d2a; }
+body .page-link { color: #075438; } body .page-link:hover, body .page-link:focus { color: #063d2a; background-color: #e8f3ec; }
+body .page-item.active .page-link { color: #fff; background-color: #075438; border-color: #075438; }
+body .page-link:focus { box-shadow: 0 0 0 .25rem rgba(7,84,56,.22); }
+.baladi-nav-icon { width: 22px; height: 22px; flex: 0 0 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

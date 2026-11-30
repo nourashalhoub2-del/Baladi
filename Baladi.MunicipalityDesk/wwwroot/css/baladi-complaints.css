@@ -32,3 +32,5 @@
 
 .complaint-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; flex-shrink: 0; }
 .stat-icon .complaint-icon { width: 36px; height: 36px; }.complaint-actions .complaint-icon { width: 16px; height: 16px; }
+
+.complaints-filter-extra a { color: #075438; text-decoration: underline; }.complaints-filter-extra a:hover { color: #063d2a; }

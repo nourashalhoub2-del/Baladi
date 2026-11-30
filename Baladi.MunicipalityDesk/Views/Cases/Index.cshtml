@@ -16,9 +16,9 @@
     <h1>Incoming Complaints</h1><p>Track and manage citizen reports.</p>
 </header>
 <section class="complaints-stats" aria-label="Complaint statistics">
-    <article class="complaints-stat"><span class="stat-icon stat-amber" aria-hidden="true">◇</span><div><span>Total complaints</span><strong>@(ViewBag.TotalComplaints ?? Model.Count)</strong></div></article>
-    <article class="complaints-stat"><span class="stat-icon stat-blue" aria-hidden="true">↻</span><div><span>In progress</span><strong>@(ViewBag.InProgress ?? 0)</strong></div></article>
-    <article class="complaints-stat"><span class="stat-icon stat-green" aria-hidden="true">✓</span><div><span>Resolved</span><strong>@(ViewBag.Resolved ?? 0)</strong></div></article>
+    <article class="complaints-stat"><div><span>Total complaints</span><strong>@(ViewBag.TotalComplaints ?? Model.Count)</strong></div></article>
+    <article class="complaints-stat"><div><span>In progress</span><strong>@(ViewBag.InProgress ?? 0)</strong></div></article>
+    <article class="complaints-stat"><div><span>Resolved</span><strong>@(ViewBag.Resolved ?? 0)</strong></div></article>
 </section>
 <form method="get" class="complaints-filters" role="search">
     <label class="complaints-search"><span aria-hidden="true">⌕</span><input name="search" type="search" value="@ViewBag.Search" placeholder="Search complaints…" aria-label="Search complaints" /></label>
