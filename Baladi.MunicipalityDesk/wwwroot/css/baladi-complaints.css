@@ -34,3 +34,6 @@
 .stat-icon .complaint-icon { width: 36px; height: 36px; }.complaint-actions .complaint-icon { width: 16px; height: 16px; }
 
 .complaints-filter-extra a { color: #075438; text-decoration: underline; }.complaints-filter-extra a:hover { color: #063d2a; }
+
+/* Also hide summary icons in pages served by a previously compiled Razor view. */
+.complaints-stats .stat-icon { display: none; }
