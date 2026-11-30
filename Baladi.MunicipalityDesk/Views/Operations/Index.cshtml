@@ -1,0 +1,27 @@
+@model Baladi.MunicipalityDesk.ViewModels.OperationsCatalogViewModel
+@{ ViewData["Title"] = "Departments and crews"; }
+<h1>Departments and crews</h1>
+@if (TempData["WarningMessage"] is string warning) { <div class="alert alert-warning">@warning</div> }
+<p>Set up departments and crews before assigning cases. Deactivate records that are still referenced by case history.</p>
+<h2 class="h4">Departments</h2>
+<a asp-action="Department" class="btn btn-primary mb-3">Add department</a>
+<table class="table"><thead><tr><th>Name</th><th>Normal SLA</th><th>Active</th><th>Actions</th></tr></thead><tbody>
+@foreach (var item in Model.Departments)
+{
+    <tr><td>@item.Name</td><td>@item.DefaultSlaHours hours</td><td>@item.IsActive</td><td>
+        <a asp-action="Department" asp-route-id="@item.Id">Edit</a>
+        <form asp-action="DeleteDepartment" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete unused department?');"><button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+    </td></tr>
+}
+</tbody></table>
+<h2 class="h4">Crews</h2>
+<a asp-action="Crew" class="btn btn-primary mb-3">Add crew</a>
+<table class="table"><thead><tr><th>Name</th><th>Department</th><th>Active</th><th>Actions</th></tr></thead><tbody>
+@foreach (var item in Model.Crews)
+{
+    <tr><td>@item.Name</td><td>@(Model.Departments.FirstOrDefault(x => x.Id == item.DepartmentId)?.Name)</td><td>@item.IsActive</td><td>
+        <a asp-action="Crew" asp-route-id="@item.Id">Edit</a>
+        <form asp-action="DeleteCrew" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete unused crew?');"><button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+    </td></tr>
+}
+</tbody></table>

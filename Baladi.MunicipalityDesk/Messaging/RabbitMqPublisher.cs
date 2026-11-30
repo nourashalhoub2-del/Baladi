@@ -39,6 +39,14 @@ public sealed class RabbitMqPublisher : IMessagePublisher, IAsyncDisposable
             PublicContentPublished content => content.MessageId,
             CivicOperation operation => operation.MessageId,
             PaymentEvent payment => payment.MessageId,
+            ReportDetailsChanged details => details.MessageId,
+            ReportCancelled cancelled => cancelled.MessageId,
+            Baladi.SharedContracts.Finance.BillingAccountPublished account => account.MessageId,
+            Baladi.SharedContracts.Finance.TaxChargeChanged charge => charge.MessageId,
+            Baladi.SharedContracts.Finance.TaxPaymentSubmitted payment => payment.MessageId,
+            Baladi.SharedContracts.Permits.PermitRequestSubmitted permit => permit.MessageId,
+            Baladi.SharedContracts.Permits.PermitInformationSubmitted permit => permit.MessageId,
+            Baladi.SharedContracts.Permits.PermitRequestChanged permit => permit.MessageId,
             _ => throw new ArgumentException("Unsupported event type.", nameof(message))
         };
         return PublishStoredAsync(id, typeof(TMessage).Name, routingKey,
@@ -52,7 +60,8 @@ public sealed class RabbitMqPublisher : IMessagePublisher, IAsyncDisposable
         using var document = JsonDocument.Parse(payload);
         if (messageId == Guid.Empty || document.RootElement.GetProperty("MessageId").GetGuid() != messageId)
             throw new ArgumentException("Stored payload and envelope MessageId must match.");
-        var correlationId = document.RootElement.GetProperty("ReportId").GetGuid().ToString();
+        var correlationId = (document.RootElement.TryGetProperty("AggregateId", out var aggregate)
+            ? aggregate : document.RootElement.GetProperty("ReportId")).GetGuid().ToString();
 
         await _gate.WaitAsync(cancellationToken);
         try

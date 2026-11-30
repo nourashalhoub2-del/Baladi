@@ -16,6 +16,7 @@ builder.Services.AddControllersWithViews()
         options.DataAnnotationLocalizerProvider = (_, factory) =>
             factory.Create(typeof(Baladi.SharedContracts.Localization.SharedResource));
     });
+builder.Services.AddScoped<Baladi.CitizenPortal.Notifications.UpdateNotifier>();
 builder.Services.AddDataProtection();
 builder.Services.AddSignalR();
 builder.Services.AddHttpClient();
@@ -60,6 +61,8 @@ builder.Services.AddIdentity<CitizenUser, IdentityRole>(options =>
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    // Different ports share a browser cookie jar; keep the two sign-ins independent.
+    options.Cookie.Name = "Baladi.CitizenPortal.Identity";
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.Cookie.HttpOnly = true;
@@ -81,6 +84,11 @@ builder.Services.AddSingleton<RabbitMqConnection>();
 builder.Services.AddSingleton<RabbitMqTopology>();
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
+builder.Services.AddHostedService<FinanceConsumer>();
+builder.Services.AddHostedService<PermitConsumer>();
+builder.Services.AddScoped<CitizenPermitService>();
+builder.Services.AddScoped<CitizenBillingService>();
+builder.Services.AddSingleton<IDemoPaymentGateway, DemoPaymentGateway>();
 builder.Services.AddHostedService<CaseStatusChangedConsumer>();
 builder.Services.AddHostedService<PublicContentConsumer>();
 builder.Services.AddHostedService<CivicOperationConsumer>();
@@ -155,5 +163,6 @@ app.MapControllerRoute(
 
 app.MapHub<ReportUpdatesHub>("/hubs/reports");
 app.MapHealthChecks("/health").AllowAnonymous();
+app.MapHub<Baladi.CitizenPortal.Notifications.UpdatesHub>("/updates");
 
 app.Run();

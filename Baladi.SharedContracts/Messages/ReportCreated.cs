@@ -6,6 +6,8 @@ namespace Baladi.SharedContracts.Messages;
 public sealed class ReportCreated
 {
     // Identifies this event so a consumer can detect repeated delivery.
+    public byte[]? PhotoContent { get; init; }
+
     public required Guid MessageId { get; init; }
 
     // Identifies the same report in both applications.

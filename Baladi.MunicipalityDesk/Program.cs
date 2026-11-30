@@ -27,6 +27,7 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
     options.RequestCultureProviders.Add(new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider());
 });
 builder.Services.AddSignalR();
+builder.Services.AddScoped<Baladi.MunicipalityDesk.Notifications.UpdateNotifier>();
 
 builder.Services.Configure<SeedAdminOptions>(builder.Configuration.GetSection(SeedAdminOptions.SectionName));
 builder.Services.Configure<AiClassificationOptions>(builder.Configuration.GetSection(AiClassificationOptions.SectionName));
@@ -51,6 +52,8 @@ builder.Services.AddIdentity<StaffUser, IdentityRole>(options =>
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    // Different ports share a browser cookie jar; keep the two sign-ins independent.
+    options.Cookie.Name = "Baladi.MunicipalityDesk.Identity";
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.Cookie.HttpOnly = true;
@@ -72,11 +75,14 @@ builder.Services.AddSingleton<RabbitMqConnection>();
 builder.Services.AddSingleton<RabbitMqTopology>();
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
 builder.Services.AddHostedService<OutboxPublisherService>();
-builder.Services.AddHostedService<ReportCreatedConsumer>();
-builder.Services.AddHostedService<ReportDetailsChangedConsumer>();
-builder.Services.AddHostedService<ReportCancelledConsumer>();
 builder.Services.AddHostedService<CivicOperationConsumer>();
 builder.Services.AddHostedService<PaymentEventConsumer>();
+builder.Services.AddHostedService<FinanceConsumer>();
+builder.Services.AddHostedService<PermitConsumer>();
+builder.Services.AddScoped<MunicipalPermitService>();
+builder.Services.AddScoped<MunicipalBillingService>();
+builder.Services.AddDataProtection();
+builder.Services.AddHostedService<MunicipalityEventsConsumer>();
 
 var connectionString = builder.Configuration.GetConnectionString("MunicipalityConnection")
     ?? throw new InvalidOperationException("Connection string 'MunicipalityConnection' was not found.");
@@ -85,6 +91,8 @@ builder.Services.AddDbContext<MunicipalityDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddScoped<ICaseRepository, CaseRepository>();
 builder.Services.AddScoped<ICaseService, CaseService>();
+builder.Services.AddScoped<ICaseManagementService, CaseManagementService>();
+builder.Services.AddScoped<OperationsCatalogService>();
 builder.Services.AddScoped<ICaseNoteRepository, CaseNoteRepository>();
 builder.Services.AddScoped<ICaseHistoryRepository, CaseHistoryRepository>();
 builder.Services.AddScoped<ICaseNoteService, CaseNoteService>();
@@ -146,5 +154,7 @@ app.MapControllerRoute(
 
 app.MapHub<StaffCasesHub>("/hubs/staff-cases");
 app.MapHealthChecks("/health").AllowAnonymous();
+
+app.MapHub<Baladi.MunicipalityDesk.Notifications.UpdatesHub>("/updates");
 
 app.Run();

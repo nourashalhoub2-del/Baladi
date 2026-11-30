@@ -7,6 +7,7 @@
 }
 <h1 class="h3">My documents</h1>
 <p class="baladi-muted">Receipts and confirmed appointment references stored in your account. Baladi does not invent official certificates.</p>
+<p><a asp-controller="Permits" asp-action="Index">Document and permit requests with supporting uploads</a></p>
 <h2 class="h6">Sandbox receipts</h2>
 @if (payments.Count == 0) { <p class="baladi-muted">No paid sandbox receipts.</p> }
 @foreach (var payment in payments)

@@ -2,7 +2,7 @@
 
 Baladi is a municipal reporting prototype with two independent ASP.NET Core MVC applications. Citizens submit local problems in **CitizenPortal**. Municipal staff view cases and change their status in **MunicipalityDesk**. RabbitMQ carries events in both directions; the applications never call each other over HTTP or read each other's database.
 
-The current core supports report submission, case creation, controlled status changes and reliable asynchronous synchronization. Additional municipal business features are deferred.
+The platform includes reporting, case assignment and SLA tracking, municipal billing, document/permit requests, an office appointment calendar, dashboards, exports and AI assistance. See [the reconciliation guide](docs/RECONCILIATION.md) for the combined feature status, database upgrades and verification commands. Older completion reports describe their original checkpoints.
 
 ## Technologies and versions
 

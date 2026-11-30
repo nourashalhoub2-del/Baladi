@@ -1,0 +1,20 @@
+@model Baladi.MunicipalityDesk.ViewModels.MunicipalBillingIndexViewModel
+@using Baladi.SharedContracts.Finance
+@{ ViewData["Title"] = "Taxes and fees"; }
+<h1>Municipal taxes and fees</h1>
+<p class="alert alert-info">Demo billing ledger. Charges and payments are simulated, not official municipal assessments or receipts.</p>
+@if (User.IsInRole("Admin") || User.IsInRole("Manager")) { <a asp-action="Issue" class="btn btn-primary mb-3">Issue charge</a> }
+<p>@Model.Citizens.Count citizens have activated billing profiles. New profiles arrive after synchronization.</p>
+@foreach (var currency in new[] { "USD", "LBP" })
+{
+    <p><strong>@currency:</strong> Outstanding @Model.Charges.Where(x => x.Currency == currency && x.Status == ChargeStatus.Unpaid).Sum(x => x.Amount).ToString("N2")
+        · Confirmed simulated payments @Model.Charges.Where(x => x.Currency == currency && x.Status == ChargeStatus.Paid).Sum(x => x.Amount).ToString("N2")</p>
+}
+<div class="table-responsive"><table class="table"><thead><tr><th>Reference / citizen</th><th>Description</th><th>Amount</th><th>Status / due (UTC)</th><th></th></tr></thead><tbody>
+@foreach (var c in Model.Charges)
+{
+    <tr><td>@c.Reference<br />@(Model.Citizens.FirstOrDefault(x => x.Id == c.BillingAccountId)?.FullName)</td>
+        <td>@c.Kind — @c.Description</td><td>@c.Currency @c.Amount.ToString("N2")</td>
+        <td>@c.Status<br />@c.DueAtUtc.ToString("yyyy-MM-dd HH:mm")</td><td><a asp-action="Details" asp-route-id="@c.Id">Details</a></td></tr>
+}
+</tbody></table></div>

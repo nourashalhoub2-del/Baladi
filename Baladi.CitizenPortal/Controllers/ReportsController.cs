@@ -58,6 +58,8 @@ public class ReportsController : Controller
     }
 
     [HttpPost]
+    [RequestSizeLimit(1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 1024 * 1024)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
         CreateReportViewModel model, CancellationToken cancellationToken)
@@ -176,7 +178,7 @@ public class ReportsController : Controller
         {
             var result = await _reportService.UpdateAsync(citizenUserId, model, cancellationToken);
             TempData["SuccessMessage"] =
-                $"Report {result.Report.CaseNumber} was updated. Synchronization with the municipality is pending.";
+                $"Report {result.Report.CaseNumber} edit was requested. Confirmed details will appear after municipality synchronization. A request based on an older case version may be rejected.";
             return RedirectToAction(nameof(Details), new { id = result.Report.ReportId });
         }
         catch (ValidationException exception)
@@ -211,7 +213,7 @@ public class ReportsController : Controller
         {
             var result = await _reportService.CancelAsync(citizenUserId, id, expectedVersion, cancellationToken);
             TempData["SuccessMessage"] =
-                $"Report {result.Report.CaseNumber} was canceled. The municipality will be notified automatically.";
+                $"Report {result.Report.CaseNumber} cancellation was requested. The status changes only after municipality confirmation; a request may be rejected if processing has started.";
             return RedirectToAction(nameof(Details), new { id });
         }
         catch (ValidationException exception)
@@ -228,6 +230,18 @@ public class ReportsController : Controller
         }
 
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Photo(Guid id, CancellationToken cancellationToken)
+    {
+        var userId = RequireCitizenUserId();
+        if (userId is null) return Challenge();
+        var report = await _reportService.GetByReportIdForCitizenAsync(id, userId, cancellationToken);
+        if (report?.PhotoContent is null) return NotFound();
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "no-store";
+        return File(report.PhotoContent, Baladi.SharedContracts.ReportPhoto.Validate(report.PhotoContent)!);
     }
 
     private string? RequireCitizenUserId()

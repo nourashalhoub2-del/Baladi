@@ -1,0 +1,14 @@
+@model Baladi.CitizenPortal.ViewModels.PermitInformationViewModel
+@{ ViewData["Title"]="Provide more information"; }
+<h1>Provide more information</h1>
+<p>@Model.Request?.Reference — @Model.Request?.Subject</p>
+<div class="alert alert-info" style="white-space:pre-wrap">@Model.Request?.StaffNote</div>
+<form asp-action="Information" asp-route-id="@Model.Request?.Id" method="post" enctype="multipart/form-data" class="col-lg-8">
+    <div asp-validation-summary="All" class="text-danger"></div><input asp-for="SubmissionToken" type="hidden" /><input asp-for="ExpectedVersion" type="hidden" />
+    <div class="mb-3"><label asp-for="Note" class="form-label">Your reply</label><textarea asp-for="Note" class="form-control" rows="5" maxlength="2000"></textarea></div>
+    <div class="mb-3"><label asp-for="Files" class="form-label">Additional supporting files (optional)</label><input asp-for="Files" type="file" multiple accept="application/pdf,image/png,image/jpeg" class="form-control" />
+        <div class="form-text">Up to 2 files in this reply, maximum 256 KB each; at most 20 saved files per request. Select them again if validation fails.</div></div>
+    <p>Your reply waits for municipality processing. A decision made meanwhile may reject this submission; its outcome appears in request details.</p>
+    <button type="submit" class="btn btn-primary">Send reply</button><a asp-action="Details" asp-route-id="@Model.Request?.Id" class="btn btn-outline-secondary">Back</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

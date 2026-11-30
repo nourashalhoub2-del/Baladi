@@ -1,0 +1,15 @@
+@model Baladi.MunicipalityDesk.ViewModels.EditCrewViewModel
+@{ ViewData["Title"] = "Crew"; }
+<h1>Crew</h1>
+<form asp-action="Crew" method="post" class="col-lg-6">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input asp-for="Crew.Id" type="hidden" />
+    <div class="mb-3"><label asp-for="Crew.Name" class="form-label"></label><input asp-for="Crew.Name" class="form-control" maxlength="100" /></div>
+    <div class="mb-3"><label asp-for="Crew.DepartmentId" class="form-label">Department</label>
+        <select asp-for="Crew.DepartmentId" asp-items="Model.Departments" class="form-select"><option value="">Select department</option></select></div>
+    <div class="form-check mb-3"><input asp-for="Crew.IsActive" class="form-check-input" /><label asp-for="Crew.IsActive" class="form-check-label">Active for new assignments</label></div>
+    <p class="text-muted">Crew is a team assignment; individual crew membership is not managed here. A crew referenced by a case cannot move departments.</p>
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

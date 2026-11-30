@@ -17,6 +17,7 @@ namespace Baladi.MunicipalityDesk.Controllers;
 [Authorize(Roles = RoleNames.StaffAreaRoles)]
 public class CasesController : Controller
 {
+    private readonly ICaseManagementService _management;
     private readonly ICaseService _caseService;
     private readonly ICaseNoteService _noteService;
     private readonly ICaseHistoryRepository _historyRepository;
@@ -25,11 +26,13 @@ public class CasesController : Controller
 
     public CasesController(
         ICaseService caseService,
+        ICaseManagementService management,
         ICaseNoteService noteService,
         ICaseHistoryRepository historyRepository,
         UserManager<StaffUser> userManager,
         ILogger<CasesController> logger)
     {
+        _management = management;
         _caseService = caseService;
         _noteService = noteService;
         _historyRepository = historyRepository;
@@ -38,9 +41,20 @@ public class CasesController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(CancellationToken cancellationToken, string? search = null,
+        ReportStatus? status = null, CasePriority? priority = null, Guid? departmentId = null, bool overdueOnly = false)
     {
-        return View(await _caseService.GetAllAsync(cancellationToken));
+        IEnumerable<MunicipalCase> cases = await _caseService.GetAllAsync(cancellationToken);
+        if (!string.IsNullOrWhiteSpace(search)) cases = cases.Where(x => x.CaseNumber.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || x.Location.Contains(search, StringComparison.OrdinalIgnoreCase));
+        if (status.HasValue) cases = cases.Where(x => x.Status == status);
+        if (priority.HasValue) cases = cases.Where(x => x.Priority == priority);
+        if (departmentId.HasValue) cases = cases.Where(x => x.DepartmentId == departmentId);
+        if (overdueOnly) cases = cases.Where(x => CaseRules.SlaState(x.Status, x.SlaDueAtUtc, x.ResolvedAtUtc, DateTimeOffset.UtcNow) == "Overdue");
+        var filters = new ManageCaseViewModel();
+        await _management.FillOptionsAsync(filters, cancellationToken);
+        ViewBag.Departments = filters.Departments;
+        return View(cases.ToList());
     }
 
     [HttpGet]
@@ -183,6 +197,52 @@ public class CasesController : Controller
             ModelState.AddModelError(string.Empty, "The status could not be saved. Please reload the case before trying again.");
         }
         return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Manage(Guid id, CancellationToken token)
+    {
+        try { return View(await _management.LoadAsync(id, token)); }
+        catch (KeyNotFoundException) { return NotFound(); }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Manage(Guid id, ManageCaseViewModel model, CancellationToken token)
+    {
+        model.ReportId = id;
+        var staff = await _userManager.GetUserAsync(User);
+        if (staff is null) return Challenge();
+        if (ModelState.IsValid)
+        {
+            try
+            {
+                await _management.UpdateAsync(id, model, staff.Id, staff.FullName, token);
+                TempData["SuccessMessage"] = "Case management saved. The citizen will receive the confirmed update.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            catch (KeyNotFoundException) { return NotFound(); }
+            catch (ValidationException ex) { ModelState.AddModelError("", ex.Message); }
+            catch (DbUpdateConcurrencyException)
+            { ModelState.AddModelError("", "Another user changed this case. Reload this page and review the latest information before saving."); }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(ex, "Could not save case management {ReportId}", id);
+                ModelState.AddModelError("", "Could not save. Reload the case and check that the selected assignments still exist.");
+            }
+        }
+        try { await _management.FillOptionsAsync(model, token); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Photo(Guid id, CancellationToken token)
+    {
+        var item = await _caseService.GetByReportIdAsync(id, token);
+        if (item?.PhotoContent is null) return NotFound();
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "no-store";
+        return File(item.PhotoContent, Baladi.SharedContracts.ReportPhoto.Validate(item.PhotoContent)!);
     }
 
     private async Task<bool> LoadCaseAsync(Guid id, UpdateCaseStatusViewModel model,

@@ -1,0 +1,14 @@
+@model IReadOnlyList<Baladi.MunicipalityDesk.Models.PermitRequest>
+@using Baladi.SharedContracts.Permits
+@{ ViewData["Title"]="Documents and permits"; }
+<h1>Municipal document and permit requests</h1>
+<form method="get" class="d-flex gap-2 mb-3"><label for="status" class="form-label">Status</label><select id="status" name="status" class="form-select w-auto"><option value="">All</option>
+@foreach(var s in Enum.GetValues<PermitStatus>()) { <option value="@s" selected="@(Context.Request.Query["status"]==s.ToString())">@s</option> }
+</select><button type="submit" class="btn btn-outline-primary">Filter</button><a asp-action="Index">Clear</a></form>
+@if(Model.Count==0) { <p>No requests found.</p> }
+<div class="table-responsive"><table class="table"><thead><tr><th>Reference / subject</th><th>Type</th><th>Status</th><th>Submitted (UTC)</th><th></th></tr></thead><tbody>
+@foreach(var item in Model)
+{
+    <tr><td>@item.Reference<br />@item.Subject<br /><small>@item.FullName</small></td><td>@item.Kind</td><td>@item.Status</td><td>@item.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td><td><a asp-action="Details" asp-route-id="@item.Id">Details</a></td></tr>
+}
+</tbody></table></div>

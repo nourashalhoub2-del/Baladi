@@ -5,12 +5,10 @@ namespace Baladi.MunicipalityDesk.Services;
 
 public static class CasePresentationHelper
 {
-    public static string PriorityLabel(MunicipalCase item) => item.Status switch
+    public static string PriorityLabel(MunicipalCase item) => item.Priority switch
     {
-        ReportStatus.Resolved or ReportStatus.Closed or ReportStatus.Cancelled or ReportStatus.Rejected => "Low",
-        _ when (DateTimeOffset.UtcNow - item.CreatedAtUtc).TotalHours > 72
-            && item.Status is ReportStatus.Submitted or ReportStatus.UnderReview => "High",
-        ReportStatus.Submitted or ReportStatus.UnderReview => "Medium",
+        CasePriority.Urgent or CasePriority.High => "High",
+        CasePriority.Low => "Low",
         _ => "Medium"
     };
 
