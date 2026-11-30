@@ -48,6 +48,15 @@ public sealed class DashboardService : IDashboardService
             : resolved.Average(item => (item.UpdatedAtUtc!.Value - item.CreatedAtUtc).TotalHours);
 
         var payments = await _context.Payments.AsNoTracking().ToListAsync(cancellationToken);
+        var taxReceipts = await (from receipt in _context.TaxPayments.AsNoTracking()
+            join charge in _context.TaxCharges on receipt.ChargeId equals charge.Id
+            where receipt.Outcome == Baladi.SharedContracts.Finance.PaymentOutcome.Accepted
+            select new Models.MunicipalPayment
+            {
+                PaymentId = receipt.Id, Amount = charge.Amount, Currency = charge.Currency,
+                Category = "municipal-tax", Status = "Paid"
+            }).ToListAsync(cancellationToken);
+        payments.AddRange(taxReceipts);
         var paid = payments.Where(item => item.Status == "Paid").ToList();
         var revenue = paid.GroupBy(item => new { item.Category, item.Currency })
             .Select(group => new RevenueSliceViewModel

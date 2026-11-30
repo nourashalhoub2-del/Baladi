@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
@@ -35,7 +35,8 @@
 <body class="baladi-body @(shell == "landing" ? "baladi-landing" : "")">
 @if (shell == "minimal")
 {
-    @RenderBody()
+    <div id="live-update-banner" class="alert alert-info" role="status" hidden>Updates are available. <a href="" onclick="location.reload(); return false;">Refresh this page</a> to view them.</div>
+                @RenderBody()
 }
 else if (shell == "landing")
 {
@@ -73,7 +74,8 @@ else if (shell == "landing")
     </header>
     <main>
         <div id="live-update-toast" class="alert alert-info d-none mx-auto" style="max-width:1180px;" role="status"></div>
-        @RenderBody()
+        <div id="live-update-banner" class="alert alert-info" role="status" hidden>Updates are available. <a href="" onclick="location.reload(); return false;">Refresh this page</a> to view them.</div>
+                @RenderBody()
     </main>
     <partial name="_CitizenLandingFooter" />
 }
@@ -100,6 +102,7 @@ else if (shell == "app")
             </header>
             <main class="baladi-citizen-main">
                 <div id="live-update-toast" class="alert alert-info d-none" role="status"></div>
+                <div id="live-update-banner" class="alert alert-info" role="status" hidden>Updates are available. <a href="" onclick="location.reload(); return false;">Refresh this page</a> to view them.</div>
                 @RenderBody()
             </main>
         </div>
@@ -118,7 +121,8 @@ else
         </div>
     </header>
     <main class="container py-4">
-        @RenderBody()
+        <div id="live-update-banner" class="alert alert-info" role="status" hidden>Updates are available. <a href="" onclick="location.reload(); return false;">Refresh this page</a> to view them.</div>
+                @RenderBody()
     </main>
     <partial name="_CitizenLandingFooter" />
 }
@@ -135,6 +139,10 @@ else
     {
         <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
         <script src="~/js/baladi-citizen-realtime.js" asp-append-version="true"></script>
+    }
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script src="~/js/live-updates.js" asp-append-version="true"></script>
     }
     @await RenderSectionAsync("Scripts", required: false)
 </body>

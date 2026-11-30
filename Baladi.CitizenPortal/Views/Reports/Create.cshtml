@@ -20,8 +20,9 @@
 <div class="row g-3">
     <div class="col-lg-8">
         <div class="baladi-card p-4">
-            <form id="report-form" asp-controller="Reports" asp-action="Create" method="post">
-                <input asp-for="SubmissionToken" type="hidden" />
+            <form id="report-form" asp-controller="Reports" asp-action="Create" method="post" enctype="multipart/form-data">
+                <div class="mb-3"><label asp-for="Photo" class="form-label">Photo (optional)</label><input asp-for="Photo" type="file" accept="image/png,image/jpeg" class="form-control" /><span asp-validation-for="Photo" class="text-danger"></span><small>PNG or JPEG, maximum 512 KB.</small></div>
+<input asp-for="SubmissionToken" type="hidden" />
                 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
                 <div class="mb-3">
                     <label asp-for="Category" class="form-label fw-semibold">1. Complaint category</label>

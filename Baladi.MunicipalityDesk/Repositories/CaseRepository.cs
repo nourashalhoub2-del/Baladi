@@ -18,6 +18,29 @@ public class CaseRepository : ICaseRepository
     {
         return _context.Cases
             .AsNoTracking()
+            .Select(entity => new MunicipalCase
+            {
+                ReportId = entity.ReportId,
+                CaseNumber = entity.CaseNumber,
+                Category = entity.Category,
+                Department = entity.Department,
+                Description = entity.Description,
+                Location = entity.Location,
+                Status = entity.Status,
+                Version = entity.Version,
+                CreatedAtUtc = entity.CreatedAtUtc,
+                UpdatedAtUtc = entity.UpdatedAtUtc,
+                Priority = entity.Priority,
+                DepartmentName = entity.DepartmentName,
+                AssignedStaffName = entity.AssignedStaffName,
+                CrewName = entity.CrewName,
+                ScheduledForUtc = entity.ScheduledForUtc,
+                SlaDueAtUtc = entity.SlaDueAtUtc,
+                ResolvedAtUtc = entity.ResolvedAtUtc,
+                DepartmentId = entity.DepartmentId,
+                AssignedStaffId = entity.AssignedStaffId,
+                CrewId = entity.CrewId,
+            })
             .OrderByDescending(entity => entity.CreatedAtUtc)
             .ToListAsync(cancellationToken);
     }
@@ -41,6 +64,9 @@ public class CaseRepository : ICaseRepository
         var affected = await _context.Cases
             .Where(item => item.ReportId == reportId && item.Version == expectedVersion)
             .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.ResolvedAtUtc,
+                    item => status == ReportStatus.Resolved && item.Status != ReportStatus.Resolved
+                        ? (DateTimeOffset?)updatedAtUtc : item.ResolvedAtUtc)
                 .SetProperty(item => item.Status, status)
                 .SetProperty(item => item.Version, expectedVersion + 1)
                 .SetProperty(item => item.UpdatedAtUtc, (DateTimeOffset?)updatedAtUtc), cancellationToken);
@@ -51,12 +77,14 @@ public class CaseRepository : ICaseRepository
         string description, string location, long newVersion, DateTimeOffset updatedAtUtc,
         CancellationToken cancellationToken = default)
     {
+        var department = Baladi.SharedContracts.DepartmentCatalog.ResolveDepartment(category);
         var affected = await _context.Cases
             .Where(item => item.ReportId == reportId
                 && item.Version == expectedVersion
                 && item.Status == ReportStatus.Submitted)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(item => item.Category, category)
+                .SetProperty(item => item.Department, department)
                 .SetProperty(item => item.Description, description)
                 .SetProperty(item => item.Location, location)
                 .SetProperty(item => item.Version, newVersion)

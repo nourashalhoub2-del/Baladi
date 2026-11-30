@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
@@ -44,6 +44,7 @@
             </header>
             <main class="baladi-main">
                 <div id="live-update-toast" class="alert alert-info d-none" role="status"></div>
+                <div id="live-update-banner" class="alert alert-info" role="status" hidden>Updates are available. <a href="" onclick="location.reload(); return false;">Refresh this page</a> to view them.</div>
                 @RenderBody()
             </main>
         </div>
@@ -51,7 +52,8 @@
 }
 else
 {
-    @RenderBody()
+    <div id="live-update-banner" class="alert alert-info" role="status" hidden>Updates are available. <a href="" onclick="location.reload(); return false;">Refresh this page</a> to view them.</div>
+                @RenderBody()
 }
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
@@ -63,6 +65,10 @@ else
     {
         <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
         <script src="~/js/baladi-staff-realtime.js" asp-append-version="true"></script>
+    }
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script src="~/js/live-updates.js" asp-append-version="true"></script>
     }
     @await RenderSectionAsync("Scripts", required: false)
 </body>

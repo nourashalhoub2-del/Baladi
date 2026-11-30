@@ -1,0 +1,33 @@
+@model Baladi.MunicipalityDesk.ViewModels.MunicipalChargeDetailsViewModel
+@using Baladi.SharedContracts.Finance
+@{ ViewData["Title"] = "Charge details"; var c = Model.Charge; }
+<h1>Charge details</h1>
+<p class="alert alert-info">Demo charges and payments only.</p>
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success">@success</div> }
+@if (TempData["WarningMessage"] is string warning) { <div class="alert alert-warning">@warning</div> }
+<dl class="row">
+    <dt class="col-sm-3">Reference</dt><dd class="col-sm-9">@c.Reference</dd>
+    <dt class="col-sm-3">Citizen</dt><dd class="col-sm-9">@Model.Citizen.FullName (@Model.Citizen.Email)</dd>
+    <dt class="col-sm-3">Description</dt><dd class="col-sm-9">@c.Kind — @c.Description</dd>
+    <dt class="col-sm-3">Amount</dt><dd class="col-sm-9">@c.Currency @c.Amount.ToString("N2")</dd>
+    <dt class="col-sm-3">Due (UTC)</dt><dd class="col-sm-9">@c.DueAtUtc.ToString("yyyy-MM-dd HH:mm")</dd>
+    <dt class="col-sm-3">Status / version</dt><dd class="col-sm-9">@c.Status / @c.Version</dd>
+    <dt class="col-sm-3">Issued by</dt><dd class="col-sm-9">@Model.IssuedByName</dd>
+</dl>
+@if (c.Status == ChargeStatus.Voided) { <p>Void reason: @c.VoidReason. Staff: @Model.VoidedByName</p> }
+@if (c.Status == ChargeStatus.Unpaid && (User.IsInRole("Admin") || User.IsInRole("Manager")))
+{
+    <form asp-action="Void" asp-route-id="@c.Id" method="post" class="col-lg-6" onsubmit="return confirm('Void this unpaid demo charge?');">
+        <input asp-for="VoidForm.ExpectedVersion" type="hidden" />
+        <label asp-for="VoidForm.Reason" class="form-label">Reason for voiding</label><input asp-for="VoidForm.Reason" class="form-control mb-2" maxlength="200" required />
+        <button type="submit" class="btn btn-outline-danger">Void charge</button>
+    </form>
+}
+<h2 class="h4 mt-4">Simulated payment records</h2>
+@foreach (var p in Model.Payments)
+{
+    <div class="card mb-2"><div class="card-body"><strong>@p.Outcome</strong> — @p.AttemptedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC
+        <p class="mb-1">@p.Reason</p><small>Payment reference: @p.Id</small></div></div>
+}
+<a asp-action="Index" class="btn btn-outline-secondary mt-3">All charges</a>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

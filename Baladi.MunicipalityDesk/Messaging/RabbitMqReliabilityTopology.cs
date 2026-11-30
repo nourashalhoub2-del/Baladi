@@ -1,10 +1,12 @@
 using RabbitMQ.Client;
+using Baladi.SharedContracts.Finance;
+using Baladi.SharedContracts.Permits;
 
 namespace Baladi.MunicipalityDesk.Messaging;
 
 public static class RabbitMqReliabilityTopology
 {
-    public static string RetryExchange(string eventsExchange) => eventsExchange + ".retry";
+    public static string RetryExchange(string eventsExchange) => eventsExchange + ".retry.v2";
     public static string DeadLetterExchange(string eventsExchange) => eventsExchange + ".deadletter";
     private static string Stem(string queue) => queue.EndsWith(".queue", StringComparison.Ordinal) ? queue[..^6] : queue;
     public static string RetryQueue(string queue, string routingKey) =>
@@ -26,17 +28,23 @@ public static class RabbitMqReliabilityTopology
             (options.CitizenContentQueue, options.PublicContentRoutingKey),
             (options.MunicipalityOperationsQueue, options.CitizenOperationRoutingKey),
             (options.CitizenOperationsQueue, options.MunicipalityOperationRoutingKey),
-            (options.MunicipalityPaymentsQueue, options.PaymentEventRoutingKey)
+            (options.MunicipalityPaymentsQueue, options.PaymentEventRoutingKey),
+            (FinanceRoutes.MunicipalQueue, FinanceRoutes.Account),
+            (FinanceRoutes.MunicipalQueue, FinanceRoutes.Payment),
+            (FinanceRoutes.CitizenQueue, FinanceRoutes.Charge),
+                (PermitRoutes.MunicipalQueue, PermitRoutes.Submitted),
+                (PermitRoutes.MunicipalQueue, PermitRoutes.Information),
+                (PermitRoutes.CitizenQueue, PermitRoutes.Changed)
         })
         {
-            // Only NEW retry queues get arguments. Existing work queues remain completely unchanged.
+            // Versioned retry topology leaves existing queues untouched. Omitting a forced routing
+            // key preserves each message's original key when the shared retry queue expires it.
             // Quorum at-least-once dead-lettering confirms the TTL transfer back to the work queue.
             var retryArguments = new Dictionary<string, object?>
             {
                 ["x-queue-type"] = "quorum",
                 ["x-message-ttl"] = ConsumerFailurePolicy.RetryDelayMilliseconds,
                 ["x-dead-letter-exchange"] = options.ExchangeName,
-                ["x-dead-letter-routing-key"] = key,
                 ["x-dead-letter-strategy"] = "at-least-once",
                 ["x-overflow"] = "reject-publish"
             };

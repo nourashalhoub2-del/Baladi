@@ -1,0 +1,19 @@
+@model Baladi.CitizenPortal.ViewModels.PayTaxViewModel
+@using Baladi.CitizenPortal.ViewModels
+@{ ViewData["Title"] = "Simulate payment"; }
+<h1>Simulate payment</h1>
+<p class="alert alert-info">Demo gateway: no card details, bank connection or real money. Choose an outcome to demonstrate the payment workflow.</p>
+@if (Model.Charge is not null)
+{
+    <p>@Model.Charge.Reference — @Model.Charge.Description</p>
+    <p><strong>@Model.Charge.Currency @Model.Charge.Amount.ToString("N2")</strong></p>
+    <form asp-action="Pay" asp-route-id="@Model.Charge.Id" method="post" class="col-lg-6">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <input asp-for="PaymentToken" type="hidden" />
+        <label asp-for="Simulation" class="form-label">Demo gateway result</label>
+        <select asp-for="Simulation" asp-items="Html.GetEnumSelectList<SimulationOutcome>()" class="form-select mb-3"></select>
+        <button type="submit" class="btn btn-primary">Submit simulated payment</button>
+        <a asp-action="Details" asp-route-id="@Model.Charge.Id" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+}
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

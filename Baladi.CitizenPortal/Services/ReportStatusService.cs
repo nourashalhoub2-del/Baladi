@@ -26,13 +26,24 @@ public sealed class ReportStatusService : IReportStatusService
         if (message.MessageId == Guid.Empty || message.ReportId == Guid.Empty
             || string.IsNullOrWhiteSpace(message.CaseNumber) || message.CaseNumber.Length > 50
             || message.CaseNumber != message.CaseNumber.Trim()
-            || !Enum.IsDefined(message.Status) || message.Status == ReportStatus.Submitted
+            || !Enum.IsDefined(message.Status)
             || message.Version < 1 || message.UpdatedAtUtc == default
             || message.UpdatedAtUtc.Offset != TimeSpan.Zero
             || message.UpdatedAtUtc > DateTimeOffset.UtcNow.AddMinutes(5))
         {
             throw new ValidationException("CaseStatusChanged has an invalid identifier, case number, status, version, or UTC timestamp.");
         }
+
+        if (message.HasManagementSnapshot && (!Enum.IsDefined(message.Priority)
+            || message.DepartmentName?.Length > 100 || message.CrewName?.Length > 100
+            || message.AssignedStaffName?.Length > 200))
+            throw new ValidationException("Invalid management snapshot.");
+
+        var hasSnapshot = message.Category is not null || message.Description is not null || message.Location is not null;
+        if (hasSnapshot && (string.IsNullOrWhiteSpace(message.Category) || message.Category.Length > 100
+            || string.IsNullOrWhiteSpace(message.Description) || message.Description.Length > 2000
+            || string.IsNullOrWhiteSpace(message.Location) || message.Location.Length > 500))
+            throw new ValidationException("Incomplete or invalid case snapshot.");
 
         for (var attempt = 0; attempt < 3; attempt++)
         {
@@ -48,7 +59,13 @@ public sealed class ReportStatusService : IReportStatusService
             }
             if (message.Version == report.Version)
             {
-                if (message.Status != report.Status || message.UpdatedAtUtc != report.UpdatedAtUtc)
+                if (message.Status != report.Status || message.UpdatedAtUtc != report.UpdatedAtUtc
+                    || (hasSnapshot && (message.Category != report.Category
+                        || message.Description != report.Description || message.Location != report.Location))
+                    || (message.HasManagementSnapshot && (message.Priority != report.Priority
+                        || message.DepartmentName != report.DepartmentName || message.AssignedStaffName != report.AssignedStaffName
+                        || message.CrewName != report.CrewName || message.ScheduledForUtc != report.ScheduledForUtc
+                        || message.SlaDueAtUtc != report.SlaDueAtUtc || message.ResolvedAtUtc != report.ResolvedAtUtc)))
                 {
                     throw new ValidationException("Conflicting status event: the same version has different status or timestamp.");
                 }

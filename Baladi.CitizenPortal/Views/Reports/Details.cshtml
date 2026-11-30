@@ -33,6 +33,22 @@
     <p class="mb-0 opacity-90">Complaint details and status progression.</p>
 </div>
 
+<section class="baladi-card p-3 mb-3">
+<h2 class="h5">Responsibility and deadlines</h2>
+<dl class="row">
+<dt class="col-sm-4">Priority</dt><dd class="col-sm-8">@Model.Priority</dd>
+<dt class="col-sm-4">Department</dt><dd class="col-sm-8">@(Model.DepartmentName ?? "Unassigned")</dd>
+<dt class="col-sm-4">Responsible employee</dt><dd class="col-sm-8">@(Model.AssignedStaffName ?? "Unassigned")</dd>
+<dt class="col-sm-4">Crew</dt><dd class="col-sm-8">@(Model.CrewName ?? "Unassigned")</dd>
+<dt class="col-sm-4">Scheduled visit (UTC)</dt><dd class="col-sm-8">@(Model.ScheduledForUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not scheduled")</dd>
+<dt class="col-sm-4">Resolution deadline (UTC)</dt><dd class="col-sm-8">@(Model.SlaDueAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Not set")</dd>
+</dl>
+@if (Model.PhotoContent is not null)
+{
+<figure><img src="@Url.Action("Photo", new { id = Model.ReportId })" alt="Photo attached to your report" class="img-fluid" style="max-height:400px" /><figcaption>Photo attached to your report</figcaption></figure>
+}
+</section>
+
 <div class="baladi-detail-grid">
     <div class="baladi-card p-4">
         <dl class="row mb-0">

@@ -5,6 +5,8 @@ namespace Baladi.CitizenPortal.ViewModels;
 
 public class CreateReportViewModel
 {
+    public IFormFile? Photo { get; set; }
+
     [Required(ErrorMessage = "Please open a new report form and try again.")]
     public string SubmissionToken { get; set; } = string.Empty;
 

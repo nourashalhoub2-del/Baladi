@@ -1,7 +1,7 @@
 namespace Baladi.SharedContracts.Messages;
 
 /// <summary>
-/// Sent by CitizenPortal after a citizen updates an eligible report's content.
+/// Request sent by CitizenPortal to change confirmed report content. MunicipalityDesk decides eligibility.
 /// </summary>
 public sealed class ReportDetailsChanged
 {
@@ -11,6 +11,7 @@ public sealed class ReportDetailsChanged
     public required string Category { get; init; }
     public required string Description { get; init; }
     public required string Location { get; init; }
+    // Requested next version: municipality accepts only when its current version equals Version - 1.
     public required long Version { get; init; }
     public required DateTimeOffset UpdatedAtUtc { get; init; }
 }
