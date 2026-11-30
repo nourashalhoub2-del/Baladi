@@ -42,11 +42,16 @@ public class CasesController : Controller
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken, string? search = null,
-        ReportStatus? status = null, CasePriority? priority = null, Guid? departmentId = null, bool overdueOnly = false)
+        ReportStatus? status = null, CasePriority? priority = null, Guid? departmentId = null, bool overdueOnly = false, int page = 1)
     {
         IEnumerable<MunicipalCase> cases = await _caseService.GetAllAsync(cancellationToken);
+        ViewBag.TotalComplaints = cases.Count();
+        ViewBag.InProgress = cases.Count(x => x.Status is ReportStatus.Assigned or ReportStatus.InProgress);
+        ViewBag.Resolved = cases.Count(x => x.Status is ReportStatus.Resolved or ReportStatus.Closed);
         if (!string.IsNullOrWhiteSpace(search)) cases = cases.Where(x => x.CaseNumber.Contains(search, StringComparison.OrdinalIgnoreCase)
-            || x.Location.Contains(search, StringComparison.OrdinalIgnoreCase));
+            || x.Location.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || x.Category.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || x.Description.Contains(search, StringComparison.OrdinalIgnoreCase));
         if (status.HasValue) cases = cases.Where(x => x.Status == status);
         if (priority.HasValue) cases = cases.Where(x => x.Priority == priority);
         if (departmentId.HasValue) cases = cases.Where(x => x.DepartmentId == departmentId);
@@ -54,7 +59,21 @@ public class CasesController : Controller
         var filters = new ManageCaseViewModel();
         await _management.FillOptionsAsync(filters, cancellationToken);
         ViewBag.Departments = filters.Departments;
-        return View(cases.ToList());
+        var filtered = cases.ToList();
+        const int pageSize = 5;
+        var pageCount = Math.Max(1, (int)Math.Ceiling(filtered.Count / (double)pageSize));
+        page = Math.Clamp(page, 1, pageCount);
+        ViewBag.FilteredCount = filtered.Count;
+        ViewBag.Page = page;
+        ViewBag.PageCount = pageCount;
+        ViewBag.Search = search;
+        ViewBag.Status = status;
+        ViewBag.Priority = priority;
+        ViewBag.DepartmentId = departmentId;
+        ViewBag.OverdueOnly = overdueOnly;
+        ViewBag.FirstItem = filtered.Count == 0 ? 0 : (page - 1) * pageSize + 1;
+        ViewBag.LastItem = Math.Min(page * pageSize, filtered.Count);
+        return View(filtered.Skip((page - 1) * pageSize).Take(pageSize).ToList());
     }
 
     [HttpGet]

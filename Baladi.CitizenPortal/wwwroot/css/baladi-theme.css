@@ -77,3 +77,17 @@ a { text-decoration: none; }
 .assistant-message p { margin: 0 0 .5rem; }
 .assistant-message ul, .assistant-message ol { margin: 0 0 .5rem; padding-inline-start: 1.25rem; }
 .assistant-message a { color: var(--baladi-green-2); text-decoration: underline; }
+/* Keep Bootstrap actions consistent with Baladi's green visual identity. */
+:root { --bs-primary: #075438; --bs-primary-rgb: 7,84,56; --bs-link-color: #075438; --bs-link-hover-color: #063d2a; }
+.btn-primary, .btn-outline-primary {
+    --bs-btn-color: #fff; --bs-btn-bg: #075438; --bs-btn-border-color: #075438;
+    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #063d2a; --bs-btn-hover-border-color: #063d2a;
+    --bs-btn-focus-shadow-rgb: 20,122,70; --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #043322; --bs-btn-active-border-color: #043322;
+    --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: #075438; --bs-btn-disabled-border-color: #075438;
+    border-radius: 8px; font-weight: 600;
+}
+.btn-outline-primary { --bs-btn-color: #075438; --bs-btn-bg: transparent; --bs-btn-disabled-color: #075438; --bs-btn-disabled-bg: transparent; }
+.btn-link { --bs-btn-color: #075438; --bs-btn-hover-color: #063d2a; --bs-btn-active-color: #043322; }
+.pagination { --bs-pagination-color: #075438; --bs-pagination-hover-color: #063d2a; --bs-pagination-focus-color: #063d2a; --bs-pagination-active-bg: #075438; --bs-pagination-active-border-color: #075438; --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(7,84,56,.18); }
+.btn:focus-visible, .baladi-btn-primary:focus-visible { outline: 3px solid #b59a62; outline-offset: 3px; }
