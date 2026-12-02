@@ -1,0 +1,39 @@
+
+.complaints-page { max-width: 1600px; margin-inline: auto; }
+.complaints-hero { color: white; background: #075438 url('../images/hero-scenic.svg') center right / cover no-repeat; border-radius: 14px; padding: 22px 30px; margin-bottom: 18px; position: relative; overflow: hidden; }
+.complaints-hero::before { content: ''; position: absolute; inset-inline-start: 28px; top: 27px; bottom: 27px; width: 4px; border-radius: 4px; background: #e2b45f; }
+.complaints-hero h1 { font-size: clamp(1.6rem, 2.5vw, 2.3rem); font-weight: 750; margin: 0 0 5px; }
+.complaints-hero h1, .complaints-hero p { padding-inline-start: 25px; }
+.complaints-hero p { margin-bottom: 0; font-size: 1.05rem; }
+.complaints-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+.complaints-stat { background: white; border: 1px solid #dcc8a7; border-radius: 13px; box-shadow: 0 4px 10px #4733120d; padding: 20px 28px; display: flex; align-items: center; gap: 24px; }
+.complaints-stat strong { display: block; color: #075438; font-size: 2rem; line-height: 1.2; font-weight: 750; }
+.stat-icon { display: grid; place-items: center; border-radius: 14px; width: 58px; height: 58px; font-size: 2.4rem; flex-shrink: 0; }
+.stat-amber { background: #fff3d9; color: #9c6408; }.stat-blue { background: #e6f1ff; color: #2167dc; }.stat-green { background: #e6f4e4; color: #075438; }
+.complaints-filters { background: white; border: 1px solid #e3ddd3; border-radius: 12px; box-shadow: 0 4px 10px #4733120d; display: grid; grid-template-columns: minmax(190px, 1.8fr) repeat(3, minmax(130px, 1fr)) auto; gap: 14px; align-items: start; padding: 16px 20px; margin-bottom: 18px; }
+.complaints-filters .form-select, .complaints-search { min-height: 44px; border: 1px solid #cdd2d5; border-radius: 8px; background-color: #fff; }
+.complaints-search { display: flex; align-items: center; gap: 10px; padding: 0 12px; }.complaints-search > span { font-size: 24px; }.complaints-search input { width: 100%; min-width: 0; border: 0; background: transparent; padding: 9px 0; }.complaints-search:focus-within { outline: 2px solid #147a46; outline-offset: 2px; }.complaints-search input:focus { outline: none; }
+.complaints-filters .btn { min-height: 44px; padding-inline: 20px; }
+.complaints-filter-extra { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; font-size: .82rem; color: #68756e; }.complaints-filter-extra label { display: flex; align-items: center; gap: 7px; }
+.complaints-table-card { background: white; border: 1px solid #dcc8a7; border-radius: 14px; box-shadow: 0 5px 12px #4733120d; }
+.complaints-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9rem; }
+.complaints-table th { background: #f8f7f3; padding: 15px 18px; white-space: nowrap; font-weight: 700; }
+.complaints-table th:first-child { border-start-start-radius: 14px; }.complaints-table th:last-child { border-start-end-radius: 14px; }
+.complaints-table td { padding: 15px 18px; border-bottom: 1px solid #eff0ed; vertical-align: middle; }.complaints-table tbody tr:hover { background: #f7fbf7; }
+.complaint-category { display: block; color: #17251d; font-size: .96rem; }.complaint-reference { display: block; margin-top: 3px; font-size: .8rem; color: #637069; }
+.complaint-location { min-width: 150px; max-width: 230px; overflow-wrap: anywhere; }
+.complaint-sla { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: #075438; font-size: .85rem; }.complaint-sla > span { font-size: 22px; }.complaint-sla.is-overdue { color: #c12626; }
+.complaint-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }.complaint-actions .btn { font-size: .8rem; }
+.complaints-empty { text-align: center; color: #68756e; padding: 45px !important; }
+.complaints-pagination { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 15px; font-size: .88rem; }.complaints-pagination .pagination { gap: 7px; }.complaints-pagination .page-link { border-radius: 8px !important; min-width: 36px; text-align: center; }
+.baladi-nav-icon { width: 22px; height: 22px; flex: 0 0 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1200px) { .complaints-filters { grid-template-columns: repeat(2, minmax(0,1fr)); }.complaints-search { grid-column: 1 / -1; }.complaints-stat { padding: 18px; gap: 15px; } }
+@media (max-width: 640px) { .complaints-stats { grid-template-columns: 1fr; gap: 10px; }.complaints-stat { padding: 14px 20px; }.complaints-stat strong { font-size: 1.6rem; }.complaints-filters { grid-template-columns: 1fr; padding: 14px; }.complaints-pagination { flex-direction: column; align-items: flex-start; }.complaints-hero { padding: 20px; }.complaints-hero::before { inset-inline-start: 20px; } }
+
+.complaint-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; flex-shrink: 0; }
+.stat-icon .complaint-icon { width: 36px; height: 36px; }.complaint-actions .complaint-icon { width: 16px; height: 16px; }
+
+.complaints-filter-extra a { color: #075438; text-decoration: underline; }.complaints-filter-extra a:hover { color: #063d2a; }
+
+/* Also hide summary icons in pages served by a previously compiled Razor view. */
+.complaints-stats .stat-icon { display: none; }
