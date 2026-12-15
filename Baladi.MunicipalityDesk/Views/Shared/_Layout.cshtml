@@ -1,49 +1,76 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Baladi.MunicipalityDesk</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@ViewData["Title"] - Baladi Municipality Desk</title>
+    @if (System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    }
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-tables.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-forms.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-responsive.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/baladi-complaints.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Baladi.MunicipalityDesk.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Baladi.MunicipalityDesk</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Baladi.MunicipalityDesk - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+<body class="baladi-body">
+@if (User.Identity?.IsAuthenticated == true && ViewData["BaladiMinimalLayout"] as bool? != true)
+{
+    <div class="baladi-app">
+        <partial name="_BaladiSidebar" />
+        <button type="button" class="baladi-sidebar-toggle" id="baladiSidebarToggle" aria-label="@T["Toggle navigation"]">☰</button>
+        <div class="baladi-main-wrap">
+            <header class="baladi-topbar" data-i18n="server">
+                <span class="baladi-muted small">@T["Municipality Desk"]</span>
+                <label class="visually-hidden" for="Language">@T["Website language"]</label>
+                <select id="Language" class="form-select form-select-sm" style="width:auto" aria-label="@T["Website language"]">
+                    <option value="en">English</option>
+                    <option value="ar">العربية</option>
+                    <option value="fr">Français</option>
+                </select>
+                <span class="fw-semibold">@User.Identity!.Name</span>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">@T["Sign out"]</button>
+                </form>
+            </header>
+            <main class="baladi-main">
+                <div id="live-update-toast" class="alert alert-info d-none" role="status"></div>
+                <div id="live-update-banner" class="alert alert-info" role="status" hidden>Updates are available. <a href="" onclick="location.reload(); return false;">Refresh this page</a> to view them.</div>
+                @RenderBody()
+            </main>
         </div>
-    </footer>
+    </div>
+}
+else
+{
+    <div id="live-update-banner" class="alert alert-info" role="status" hidden>Updates are available. <a href="" onclick="location.reload(); return false;">Refresh this page</a> to view them.</div>
+                @RenderBody()
+}
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/baladi-layout.js" asp-append-version="true"></script>
+    <script src="~/js/baladi-language.js" asp-append-version="true"></script>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+        <script src="~/js/baladi-staff-realtime.js" asp-append-version="true"></script>
+    }
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script src="~/js/live-updates.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

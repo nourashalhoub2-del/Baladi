@@ -1,0 +1,113 @@
+@model Baladi.MunicipalityDesk.ViewModels.CaseDetailsViewModel
+@using Baladi.SharedContracts.Enums
+@{
+    ViewData["Title"] = "Case Details";
+    var municipalCase = Model.Case;
+}
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (TempData["WarningMessage"] is string warningMessage)
+{
+    <div class="alert alert-warning" role="alert">@warningMessage</div>
+}
+<div class="baladi-card p-3 mb-3">
+    <h1 class="h3 mb-1">Case Details</h1>
+    <p class="baladi-muted mb-0">Municipal case management — synced from citizen complaints.</p>
+</div>
+<div class="baladi-card p-3 mb-3">
+<partial name="_CaseInformation" model="municipalCase" />
+<partial name="_CaseManagement" model="municipalCase" />
+@if (municipalCase.PhotoContent is not null)
+{
+    <figure><img src="@Url.Action("Photo", new { id = municipalCase.ReportId })" alt="Photo submitted with this report" class="img-fluid rounded border" style="max-height:400px" />
+    <figcaption class="text-muted">Citizen-submitted photo</figcaption></figure>
+}
+@if (!Baladi.MunicipalityDesk.Services.CaseRules.IsTerminal(municipalCase.Status))
+{
+    <a asp-action="Manage" asp-route-id="@municipalCase.ReportId" class="btn btn-primary">Manage assignment &amp; schedule</a>
+}
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+@if (municipalCase.Status is not (ReportStatus.Closed or ReportStatus.Rejected or ReportStatus.Cancelled))
+{
+    <a asp-action="UpdateStatus" asp-route-id="@municipalCase.ReportId" class="baladi-btn-primary">Update Status</a>
+}
+<a asp-action="Index" class="btn btn-outline-secondary">Back to Complaints</a>
+</div>
+
+<section class="baladi-card p-3 mb-3 mt-2">
+    <h2 class="h5">Internal notes</h2>
+    <p class="baladi-muted small">Notes are visible only to municipal staff and are not shared with citizens.</p>
+    @if (Model.Notes.Count == 0)
+    {
+        <p class="baladi-muted">No internal notes yet.</p>
+    }
+    else
+    {
+        <div class="list-group mb-3 border-0">
+            @foreach (var note in Model.Notes)
+            {
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between">
+                        <strong>@note.StaffDisplayName</strong>
+                        <small class="text-muted">@note.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm") UTC</small>
+                    </div>
+                    <p class="mb-0 mt-2" style="white-space: pre-wrap">@note.Content</p>
+                </div>
+            }
+        </div>
+    }
+    <form asp-action="AddNote" asp-route-id="@municipalCase.ReportId" method="post" class="col-lg-8">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="mb-3">
+            <label asp-for="NoteForm.Content" class="form-label"></label>
+            <textarea asp-for="NoteForm.Content" class="form-control baladi-form-control" rows="4"></textarea>
+            <span asp-validation-for="NoteForm.Content" class="text-danger"></span>
+        </div>
+        <button type="submit" class="baladi-btn-primary">Add internal note</button>
+    </form>
+</section>
+
+<section class="baladi-card p-3">
+    <h2 class="h5">Case history</h2>
+    @if (Model.History.Count == 0)
+    {
+        <p class="text-muted">No history recorded yet.</p>
+    }
+    else
+    {
+        <ul class="list-group">
+            @foreach (var entry in Model.History)
+            {
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <strong>@entry.EventType</strong>
+                        <small class="text-muted">@entry.OccurredAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm") UTC</small>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(entry.Description))
+                    {
+                        <div class="text-muted small">@entry.Description</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(entry.PreviousValue) || !string.IsNullOrWhiteSpace(entry.NewValue))
+                    {
+                        <div class="small">
+                            @(entry.PreviousValue ?? "—") → @(entry.NewValue ?? "—")
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(entry.ActorDisplayName))
+                    {
+                        <div class="small text-muted">By @entry.ActorDisplayName</div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

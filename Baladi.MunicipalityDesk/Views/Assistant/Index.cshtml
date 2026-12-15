@@ -1,0 +1,29 @@
+@model IReadOnlyList<Baladi.MunicipalityDesk.Models.AssistantTurn>
+@{
+    ViewData["Title"] = T["Baladi staff assistant"].Value;
+}
+<h1 class="h3">@T["Baladi staff assistant"]</h1>
+<p class="baladi-muted">@T["Operational answers use records this account is allowed to see. Citizen identity is limited to administrators and managers."]</p>
+<div class="baladi-card p-3 mb-3" data-i18n="server">
+    @foreach (var turn in Model)
+    {
+        var label = turn.Role switch { "user" => T["You"].Value, "assistant" => T["External AI"].Value, _ => T["Local summary, not AI"].Value };
+        <div class="assistant-turn">
+            <p class="mb-1"><strong>@label</strong> <span class="baladi-muted small">@turn.CreatedAtUtc.ToLocalTime().ToString("HH:mm")</span></p>
+            @if (turn.Role == "user")
+            {
+                <p>@turn.Text</p>
+            }
+            else
+            {
+                <div class="assistant-message">@Html.Raw(AssistantMarkdown.ToHtml(turn.Text))</div>
+            }
+        </div>
+    }
+</div>
+<form asp-controller="Assistant" asp-action="Ask" method="post" class="d-flex gap-2">
+    @Html.AntiForgeryToken()
+    <input class="form-control" name="question" required maxlength="1000" placeholder="@T["Ask about pending complaints or unpaid invoices"]" />
+    <button class="baladi-btn-primary" type="submit">@T["Send"]</button>
+</form>
+<form asp-controller="Assistant" asp-action="Clear" method="post" class="mt-2">@Html.AntiForgeryToken()<button class="btn btn-link" type="submit">@T["Clear conversation"]</button></form>

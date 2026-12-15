@@ -1,0 +1,27 @@
+<footer class="baladi-citizen-footer">
+    <div class="baladi-citizen-footer-inner">
+        <div>
+            <img src="~/images/baladi-logo.png" alt="Baladi — Municipal Services Platform" class="baladi-logo on-dark mb-2" />
+            <p class="small mb-0">Municipal Services Platform — connecting citizens with local government through transparent digital complaint management.</p>
+        </div>
+        <div>
+            <h3 class="h6 text-white">Citizen services</h3>
+            <ul class="list-unstyled small">
+                <li><a asp-controller="Account" asp-action="Register">Submit a complaint</a></li>
+                <li><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Index", "Reports")">Track complaints</a></li>
+                <li><a asp-controller="Home" asp-action="Privacy">Privacy &amp; transparency</a></li>
+            </ul>
+        </div>
+        <div>
+            <h3 class="h6 text-white">Platform</h3>
+            <ul class="list-unstyled small">
+                <li>Real-time status updates</li>
+                <li>AI-assisted categorization</li>
+                <li>Secure citizen accounts</li>
+            </ul>
+        </div>
+    </div>
+    <div class="baladi-citizen-footer-bottom">
+        &copy; @DateTime.UtcNow.Year Baladi — Serving municipalities in Lebanon
+    </div>
+</footer>

@@ -1,0 +1,35 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string Active(string controller, string? action = null) =>
+        string.Equals(ctrl, controller, StringComparison.OrdinalIgnoreCase)
+        && (action is null || string.Equals(act, action, StringComparison.OrdinalIgnoreCase))
+            ? "active" : "";
+}
+
+<aside class="baladi-citizen-sidebar" id="citizenSidebar" data-i18n="server">
+    <a class="baladi-brand-mark" asp-controller="Home" asp-action="Index" style="margin-bottom:1.25rem;">
+        <img src="~/images/baladi-logo.png" alt="Baladi — Municipal Services Platform" class="baladi-logo on-dark" />
+    </a>
+    <nav>
+        <ul class="baladi-nav-list" style="list-style:none;padding:0;margin:0;">
+            <li><a class="baladi-nav-link @Active("Home", "Dashboard")" asp-controller="Home" asp-action="Dashboard"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#home" /></svg>@T["Dashboard"]</a></li>
+            <li><a class="baladi-nav-link @Active("PublicInfo", "Services")" asp-controller="PublicInfo" asp-action="Services"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#grid" /></svg>@T["Municipal services"]</a></li>
+            <li><a class="baladi-nav-link @Active("Reports", "Create")" asp-controller="Reports" asp-action="Create"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#complaint" /></svg>@T["Submit Complaint"]</a></li>
+            <li><a class="baladi-nav-link @Active("Reports", "Index")" asp-controller="Reports" asp-action="Index"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#complaint" /></svg>@T["My Complaints"]</a></li>
+            <li><a class="baladi-nav-link @Active("Applications")" asp-controller="Applications" asp-action="Index"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#layers" /></svg>@T["My Applications"]</a></li>
+            <li><a class="baladi-nav-link @Active("Locations")" asp-controller="Locations" asp-action="Index"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#location" /></svg>@T["Municipal map and locations"]</a></li>
+            <li><a class="baladi-nav-link @Active("Appointments")" asp-controller="Appointments" asp-action="Index"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#calendar" /></svg>@T["Appointments"]</a></li>
+            <li><a class="baladi-nav-link @Active("Payments")" asp-controller="Payments" asp-action="Index"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#payment" /></svg>@T["My Payments"]</a></li>
+            <li><a class="baladi-nav-link @Active("Documents")" asp-controller="Documents" asp-action="Index"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#file" /></svg>@T["My Documents"]</a></li>
+            <li><a class="baladi-nav-link @Active("PublicInfo", "Announcements")" asp-controller="PublicInfo" asp-action="Announcements"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#announcement" /></svg>@T["Announcements"]</a></li>
+            <li><a class="baladi-nav-link @Active("Assistant")" asp-controller="Assistant" asp-action="Index"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#assistant" /></svg>@T["Baladi AI Assistant"]</a></li>
+            <li><a class="baladi-nav-link @Active("Account", "Profile")" asp-controller="Account" asp-action="Profile"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#users" /></svg>@T["My Profile"]</a></li>
+<li><a class="baladi-nav-link" asp-controller="Permits" asp-action="Index"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#file" /></svg>Documents & permits</a></li>
+<li><a class="baladi-nav-link" asp-controller="Billing" asp-action="Index"><svg class="baladi-nav-icon" aria-hidden="true"><use href="/images/navigation.svg#payment" /></svg>Taxes & fees</a></li>
+        </ul>
+    </nav>
+    <div class="baladi-sidebar-footer mt-auto" style="font-size:.75rem;opacity:.85;text-align:center;padding-top:1.5rem;">
+        <p class="mb-1">@T["Serving communities across Lebanon"]</p>
+    </div>
+</aside>

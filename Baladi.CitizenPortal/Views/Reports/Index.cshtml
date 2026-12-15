@@ -1,0 +1,97 @@
+@model Baladi.CitizenPortal.ViewModels.CitizenReportsIndexViewModel
+@using Baladi.CitizenPortal.Services
+@{
+    ViewData["Title"] = "My Complaints";
+    ViewData["BaladiShell"] = "app";
+}
+
+<div class="baladi-page-hero-compact">
+    <h1 class="h3 mb-1">My Complaints</h1>
+    <p class="mb-0 opacity-90">Track every case you submitted — statuses update in real time.</p>
+</div>
+
+<div class="baladi-kpi-row">
+    <div class="baladi-kpi-card kpi-green">
+        <div class="label">Total</div>
+        <div class="value">@Model.TotalCount</div>
+    </div>
+    <div class="baladi-kpi-card kpi-amber">
+        <div class="label">Pending</div>
+        <div class="value">@Model.PendingCount</div>
+    </div>
+    <div class="baladi-kpi-card kpi-amber">
+        <div class="label">In progress</div>
+        <div class="value">@Model.UnderReviewCount</div>
+    </div>
+    <div class="baladi-kpi-card kpi-green">
+        <div class="label">Resolved</div>
+        <div class="value">@Model.ResolvedCount</div>
+    </div>
+</div>
+
+<div class="baladi-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <input type="search" id="citizenReportSearch" class="form-control baladi-form-control" style="max-width:320px;" placeholder="Search case #, category, location…" />
+    <a asp-action="Create" class="baladi-btn-primary">Submit Complaint</a>
+</div>
+
+@if (Model.Reports.Count == 0)
+{
+    <div class="baladi-card p-4 text-center">
+        <p class="baladi-muted mb-2">You have not submitted any complaints yet.</p>
+        <a asp-action="Create" class="baladi-btn-primary">Submit your first complaint</a>
+    </div>
+}
+else
+{
+    <div class="baladi-card baladi-table-card">
+        <table class="baladi-table" id="citizen-reports-table">
+            <thead>
+                <tr>
+                    <th scope="col">Case number</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Updated (UTC)</th>
+                    <th scope="col">Created (UTC)</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var report in Model.Reports)
+                {
+                    <tr data-report-id="@report.ReportId" data-report-version="@report.Version">
+                        <td>@report.CaseNumber</td>
+                        <td>@report.Category</td>
+                        <td class="text-break">@report.Location</td>
+                        <td data-status-badge><partial name="_StatusBadge" model="report.Status" /></td>
+                        <td>@(report.UpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "Not updated yet")</td>
+                        <td>@report.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="text-nowrap">
+                            <a asp-action="Details" asp-route-id="@report.ReportId" class="btn btn-sm baladi-btn-primary">Details</a>
+                            @if (ReportCitizenRules.CanEdit(report.Status))
+                            {
+                                <a asp-action="Edit" asp-route-id="@report.ReportId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var input = document.getElementById('citizenReportSearch');
+            var table = document.getElementById('citizen-reports-table');
+            if (!input || !table) return;
+            input.addEventListener('input', function () {
+                var q = input.value.toLowerCase();
+                table.querySelectorAll('tbody tr').forEach(function (row) {
+                    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+                });
+            });
+        })();
+    </script>
+}

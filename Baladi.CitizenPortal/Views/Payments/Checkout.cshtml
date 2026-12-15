@@ -1,0 +1,27 @@
+@model Baladi.CitizenPortal.Models.ServicePayment
+@{
+    ViewData["Title"] = "Sandbox checkout";
+    ViewData["BaladiShell"] = "app";
+}
+<div class="baladi-card p-4 col-lg-7">
+    <h1 class="h4">Sandbox checkout</h1>
+    <p class="baladi-muted">This is a test gateway. No card number is requested or stored. The result is decided by the server.</p>
+    <p>Invoice <strong>@Model.InvoiceNumber</strong></p>
+    <p>@Model.Description</p>
+    <p>Amount <strong>@Model.Amount.ToString("0.00") @Model.Currency</strong></p>
+    <p>Status: @Model.Status</p>
+    <div asp-validation-summary="All" class="text-danger"></div>
+    @if (Model.Status is "Issued" or "Declined" or "Cancelled")
+    {
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <button class="baladi-btn-primary" name="sandboxAction" value="simulate-success" type="submit">Simulate successful payment</button>
+            <button class="btn btn-outline-danger" name="sandboxAction" value="simulate-decline" type="submit">Simulate decline</button>
+            <button class="btn btn-outline-secondary" name="sandboxAction" value="simulate-cancel" type="submit">Cancel payment</button>
+        </form>
+    }
+    else
+    {
+        <a asp-action="Receipt" asp-route-id="@Model.PaymentId">View receipt</a>
+    }
+</div>

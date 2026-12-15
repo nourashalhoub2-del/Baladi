@@ -1,0 +1,23 @@
+@model IReadOnlyList<Baladi.CitizenPortal.Models.PublicServiceItem>
+@using Baladi.SharedContracts
+@{
+    ViewData["Title"] = "Municipal services";
+    ViewData["BaladiShell"] = User.Identity?.IsAuthenticated == true ? "app" : "landing";
+    var culture = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+}
+
+<section class="baladi-landing-section">
+    <div class="baladi-section-title">
+        <h1 class="h3">Municipal services</h1>
+        <p class="baladi-muted mb-0">Services published by the municipality. Fees and required documents appear only when staff enter them.</p>
+    </div>
+    <div class="baladi-service-grid">
+        @foreach (var service in Model)
+        {
+            <article class="baladi-service-card">
+                <h2 class="h6 fw-bold">@CivicText.Choose(service.NameEn, service.NameAr, service.NameFr, culture)</h2>
+                <p class="baladi-muted small mb-0">@CivicText.Choose(service.SummaryEn, service.SummaryAr, service.SummaryFr, culture)</p>
+            </article>
+        }
+    </div>
+</section>

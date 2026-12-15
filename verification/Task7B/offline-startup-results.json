@@ -1,0 +1,12 @@
+[
+  {
+    "Application": "CitizenPortal",
+    "BrokerReachable": false,
+    "HomeStatus": 200
+  },
+  {
+    "Application": "MunicipalityDesk",
+    "BrokerReachable": false,
+    "HomeStatus": 200
+  }
+]

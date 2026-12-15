@@ -1,0 +1,141 @@
+@using Baladi.SharedContracts
+@{
+    ViewData["Title"] = T["Appointments"].Value;
+    ViewData["BaladiShell"] = "app";
+    var services = (IReadOnlyList<Baladi.CitizenPortal.Models.PublicServiceItem>)ViewBag.Services;
+    var offices = (IReadOnlyList<Baladi.CitizenPortal.Models.PublicOffice>)ViewBag.Offices;
+    var days = (IReadOnlyDictionary<DateOnly, IReadOnlyList<CalendarSlot>>)ViewBag.Days;
+    var date = (DateOnly)ViewBag.Date;
+    var mode = (string)ViewBag.View;
+    var culture = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    string Badge(string status) => status switch
+    {
+        AppointmentCalendar.Available => "text-bg-success",
+        AppointmentCalendar.Booked => "text-bg-primary",
+        AppointmentCalendar.FullyBooked => "text-bg-warning",
+        AppointmentCalendar.Blocked => "text-bg-dark",
+        AppointmentCalendar.Past => "text-bg-light",
+        _ => "text-bg-secondary"
+    };
+}
+<div id="appointment-calendar" data-i18n="server">
+<h1 class="h3">@T["Appointments"]</h1>
+@if (TempData["AppointmentError"] is string error) { <div class="alert alert-warning">@error</div> }
+@if (services.Count == 0 || offices.Count == 0)
+{
+    <p class="baladi-muted">@T["Appointments are not currently available because the municipality has not published a visit service and an office schedule."]</p>
+}
+else
+{
+    <form method="get" class="baladi-card p-3 mb-3">
+        <div class="row g-2">
+            <div class="col-md-3">
+                <label class="form-label">@T["Service"]</label>
+                <select name="serviceId" class="form-select">
+                    @foreach (var service in services)
+                    {
+                        if (service.ServiceId == (Guid?)ViewBag.ServiceId)
+                        {
+                            <option value="@service.ServiceId" selected>@CivicText.Choose(service.NameEn, service.NameAr, service.NameFr, culture)</option>
+                        }
+                        else
+                        {
+                            <option value="@service.ServiceId">@CivicText.Choose(service.NameEn, service.NameAr, service.NameFr, culture)</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@T["Office"]</label>
+                <select name="officeId" class="form-select">
+                    @foreach (var office in offices)
+                    {
+                        if (office.OfficeId == (Guid?)ViewBag.OfficeId)
+                        {
+                            <option value="@office.OfficeId" selected>@CivicText.Choose(office.NameEn, office.NameAr, office.NameFr, culture)</option>
+                        }
+                        else
+                        {
+                            <option value="@office.OfficeId">@CivicText.Choose(office.NameEn, office.NameAr, office.NameFr, culture)</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">@T["Date"]</label>
+                <input type="date" name="date" value="@date.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">@T["View"]</label>
+                <select name="view" class="form-select">
+                    @if (mode == "day") { <option value="day" selected>@T["Day"]</option> } else { <option value="day">@T["Day"]</option> }
+                    @if (mode == "week") { <option value="week" selected>@T["Week"]</option> } else { <option value="week">@T["Week"]</option> }
+                    @if (mode == "month") { <option value="month" selected>@T["Month"]</option> } else { <option value="month">@T["Month"]</option> }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-success" type="submit">@T["Show"]</button></div>
+        </div>
+    </form>
+    @if (days.Count == 0 || days.Values.All(item => item.Count == 0))
+    {
+        <p class="baladi-muted">@T["Appointments are not currently available because no office schedule is published for this date."]</p>
+    }
+    else if (mode == "month")
+    {
+        <div class="row g-2">
+            @foreach (var day in days)
+            {
+                var open = day.Value.Count(item => item.Status == AppointmentCalendar.Available);
+                <div class="col-6 col-md-3">
+                    <a class="baladi-card p-2 d-block" asp-action="Book" asp-route-serviceId="@ViewBag.ServiceId" asp-route-officeId="@ViewBag.OfficeId" asp-route-date="@day.Key.ToString("yyyy-MM-dd")" asp-route-view="day">
+                        <strong>@day.Key.ToString("dd MMM")</strong>
+                        <div class="small">@open @T["Available"]</div>
+                    </a>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        foreach (var day in days)
+        {
+            <h2 class="h6 mt-3">@day.Key.ToString("dddd d MMMM")</h2>
+            if (mode == "day" && day.Key == date)
+            {
+                <form method="post" class="baladi-card p-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="serviceId" value="@ViewBag.ServiceId" />
+                    <input type="hidden" name="officeId" value="@ViewBag.OfficeId" />
+                    @foreach (var slot in day.Value)
+                    {
+                        var bookable = slot.Status is AppointmentCalendar.Available or AppointmentCalendar.Booked;
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                            <span>@LebanonTime.Format(slot.Start, culture) – @LebanonTime.Format(slot.End, culture)</span>
+                            <span>
+                                @if (bookable)
+                                {
+                                    <input type="radio" name="startsAtUtc" value="@slot.Start.ToString("o")" />
+                                }
+                                <span class="badge @Badge(slot.Status)">@T[slot.Status == AppointmentCalendar.FullyBooked ? "Fully booked" : slot.Status]</span>
+                            </span>
+                        </div>
+                    }
+                    <label class="form-label mt-3">@T["Notes"]</label>
+                    <textarea name="notes" class="form-control" maxlength="1000"></textarea>
+                    <button class="baladi-btn-primary mt-3" type="submit">@T["Confirm booking"]</button>
+                </form>
+            }
+            else
+            {
+                foreach (var slot in day.Value)
+                {
+                    <div class="d-flex justify-content-between border-bottom py-1">
+                        <span>@LebanonTime.Format(slot.Start, culture)</span>
+                        <span class="badge @Badge(slot.Status)">@T[slot.Status == AppointmentCalendar.FullyBooked ? "Fully booked" : slot.Status]</span>
+                    </div>
+                }
+            }
+        }
+    }
+}
+</div>

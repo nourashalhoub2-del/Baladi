@@ -1,0 +1,27 @@
+@using Baladi.CitizenPortal.Models
+@using Baladi.SharedContracts
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["BaladiShell"] = "app";
+    var complaints = (IReadOnlyList<Report>)ViewBag.Complaints;
+    var applications = (IReadOnlyList<ServiceApplication>)ViewBag.Applications;
+    var appointments = (IReadOnlyList<CitizenAppointment>)ViewBag.Appointments;
+    var payments = (IReadOnlyList<ServicePayment>)ViewBag.Payments;
+    var announcements = (IReadOnlyList<PublicAnnouncementItem>)ViewBag.Announcements;
+    var culture = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+}
+<h1 class="h3">Your municipal dashboard</h1>
+<div class="row g-3">
+    <div class="col-md-6"><div class="baladi-card p-3"><h2 class="h6">Open complaints</h2>@if (complaints.Count == 0) { <p class="baladi-muted mb-0">None.</p> } @foreach (var item in complaints) { <p><a asp-controller="Reports" asp-action="Details" asp-route-id="@item.ReportId">@item.CaseNumber</a> — @item.Status</p> }</div></div>
+    <div class="col-md-6"><div class="baladi-card p-3"><h2 class="h6">Applications</h2>@foreach (var item in applications) { <p>@item.Reference — @item.Status</p> } @if (applications.Count == 0) { <p class="baladi-muted mb-0">None.</p> }</div></div>
+    <div class="col-md-6"><div class="baladi-card p-3"><h2 class="h6">Upcoming appointments</h2>@foreach (var item in appointments) { <p>@item.Reference — @LebanonTime.Format(item.StartsAtUtc, culture) — @item.Status</p> } <a asp-controller="Appointments" asp-action="Book">Book appointment</a></div></div>
+    <div class="col-md-6"><div class="baladi-card p-3"><h2 class="h6">Outstanding payments</h2>@foreach (var item in payments) { <p><a asp-controller="Payments" asp-action="Checkout" asp-route-id="@item.PaymentId">@item.InvoiceNumber</a> — @item.Amount.ToString("0.00") @item.Currency (@item.ProviderMode)</p> } @if (payments.Count == 0) { <p class="baladi-muted mb-0">None.</p> } <h3 class="h6 mt-2">Recent payments</h3>@foreach (var item in (IReadOnlyList<ServicePayment>)ViewBag.RecentPayments) { <p>@item.InvoiceNumber — @item.Status — @item.Amount.ToString("0.00") @item.Currency</p> }</div></div>
+</div>
+<div class="baladi-card p-3 mt-3">
+    <h2 class="h6">Recent announcements</h2>
+    @foreach (var item in announcements.Where(item => AnnouncementLanguages.IsVisible(true, item.PublishEnglish, item.PublishArabic, item.PublishFrench, culture)))
+    {
+        <p>@CivicText.Choose(item.TitleEn, item.TitleAr, item.TitleFr, culture)</p>
+    }
+    <a asp-controller="Assistant" asp-action="Index">Baladi assistant</a>
+</div>

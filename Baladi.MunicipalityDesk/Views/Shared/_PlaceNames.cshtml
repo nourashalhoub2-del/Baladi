@@ -1,0 +1,16 @@
+@model string
+@using Baladi.SharedContracts
+@{
+    var match = LebanonGeography.Match(Model);
+    var culture = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+}
+@if (match is not null)
+{
+    <dt class="col-sm-3 baladi-muted">Governorate</dt>
+    <dd class="col-sm-9">@LebanonGeography.Label(match.Value.Governorate.Name, culture)</dd>
+    @if (match.Value.District is not null)
+    {
+        <dt class="col-sm-3 baladi-muted">District</dt>
+        <dd class="col-sm-9">@LebanonGeography.Label(match.Value.District.Name, culture)</dd>
+    }
+}

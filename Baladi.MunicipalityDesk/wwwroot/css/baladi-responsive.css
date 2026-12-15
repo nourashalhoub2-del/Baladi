@@ -1,0 +1,26 @@
+@media (max-width: 1200px) {
+    .baladi-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .baladi-grid-dashboard { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 992px) {
+    .baladi-sidebar {
+        transform: translateX(-100%);
+        transition: transform .25s ease;
+    }
+
+    .baladi-sidebar.open { transform: translateX(0); }
+
+    .baladi-main-wrap { margin-inline-start: 0; }
+
+    html[dir="rtl"] .baladi-sidebar { transform: translateX(100%); }
+    html[dir="rtl"] .baladi-sidebar.open { transform: none; }
+
+    .baladi-sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; }
+}
+
+@media (max-width: 576px) {
+    .baladi-main { padding: 1rem; }
+    .baladi-hero-inner { padding: 1.25rem; }
+    .baladi-table-card { overflow-x: auto; }
+}

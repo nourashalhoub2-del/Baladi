@@ -1,0 +1,45 @@
+@model Baladi.MunicipalityDesk.ViewModels.UpdateCaseStatusViewModel
+@{
+    ViewData["Title"] = "Update Case Status";
+}
+<div class="baladi-card p-3 mb-3">
+    <h1 class="h3 mb-1">Update case status</h1>
+    <p class="baladi-muted mb-0">Changes sync to the citizen portal via messaging.</p>
+</div>
+<div class="baladi-card p-3 mb-3">
+<partial name="_CaseInformation" model="Model.Case!" />
+</div>
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+@if (Model.AllowedStatuses.Count == 0)
+{
+    <div class="baladi-card p-3"><p class="baladi-muted mb-2">This case has a terminal status. No further status changes are allowed.</p>
+    <a asp-action="Details" asp-route-id="@Model.ReportId" class="btn btn-outline-secondary">Back to Case</a></div>
+}
+else
+{
+    <div class="baladi-card p-4 col-lg-6">
+        <form asp-action="UpdateStatus" asp-route-id="@Model.ReportId" method="post">
+            <input asp-for="ExpectedVersion" type="hidden" />
+            <div class="mb-3">
+                <label asp-for="NewStatus" class="form-label"></label>
+                <select asp-for="NewStatus" class="form-select baladi-form-control" required>
+                    <option value="">Select a status</option>
+                    @foreach (var status in Model.AllowedStatuses)
+                    {
+                        <option value="@((int)status)">@(status switch {
+                            Baladi.SharedContracts.Enums.ReportStatus.UnderReview => "Under Review",
+                            Baladi.SharedContracts.Enums.ReportStatus.InProgress => "In Progress",
+                            _ => status.ToString()
+                        })</option>
+                    }
+                </select>
+                <span asp-validation-for="NewStatus" class="text-danger"></span>
+            </div>
+            <button type="submit" class="baladi-btn-primary">Save Status</button>
+            <a asp-action="Details" asp-route-id="@Model.ReportId" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div>
+}
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

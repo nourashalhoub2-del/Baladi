@@ -1,0 +1,94 @@
+@model IReadOnlyList<Baladi.CitizenPortal.Models.ServicePayment>
+@{
+    ViewData["Title"] = "Service fees";
+    ViewData["BaladiShell"] = "app";
+}
+
+<div id="payment-center" class="baladi-card p-3 mb-3" data-i18n="server">
+    <h1 class="h3 mb-1">@T["My Payments"]</h1>
+    <p class="baladi-muted mb-0">@T["Municipal invoices use a labelled sandbox. Tax, electricity, and water providers are unavailable unless a sandbox bill reference was configured. No card number is collected, and no official balance is invented."]</p>
+</div>
+@if (TempData["PaymentError"] is string paymentError)
+{
+    <div class="alert alert-warning">@paymentError</div>
+}
+<div class="baladi-card p-3 mb-3" data-i18n="server">
+    <h2 class="h6">@T["Tax payments"] — @(((Baladi.CitizenPortal.Services.Payments.IPaymentProvider)ViewBag.Tax).Mode)</h2>
+    <form asp-action="Inquire" method="post" class="row g-2">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="category" value="tax" />
+        <div class="col-md-8"><input class="form-control" name="reference" placeholder="@T["Account or bill reference"]" /></div>
+        <div class="col-md-4"><button class="btn btn-outline-success" type="submit">@T["Look up bill"]</button></div>
+    </form>
+    <h2 class="h6 mt-3">@T["Electricity bills"] — @(((Baladi.CitizenPortal.Services.Payments.IPaymentProvider)ViewBag.Electricity).Mode)</h2>
+    <form asp-action="Inquire" method="post" class="row g-2">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="category" value="electricity" />
+        <div class="col-md-8"><input class="form-control" name="reference" placeholder="@T["Account or bill reference"]" /></div>
+        <div class="col-md-4"><button class="btn btn-outline-success" type="submit">@T["Look up bill"]</button></div>
+    </form>
+    <h2 class="h6 mt-3">@T["Water bills"] — @(((Baladi.CitizenPortal.Services.Payments.IPaymentProvider)ViewBag.Water).Mode)</h2>
+    <form asp-action="Inquire" method="post" class="row g-2">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="category" value="water" />
+        <div class="col-md-8"><input class="form-control" name="reference" placeholder="@T["Account or bill reference"]" /></div>
+        <div class="col-md-4"><button class="btn btn-outline-success" type="submit">@T["Look up bill"]</button></div>
+    </form>
+</div>
+<div class="baladi-card p-3 mb-3" data-i18n="server">
+    <h2 class="h6">@T["Municipal fees and invoices"] — @(((Baladi.CitizenPortal.Services.Payments.IPaymentProvider)ViewBag.Municipal).Mode)</h2>
+    @if (ViewBag.Services is IReadOnlyList<Baladi.CitizenPortal.Models.PublicServiceItem> services && services.Count > 0)
+    {
+        foreach (var service in services)
+        {
+            <form asp-action="Issue" method="post" class="d-flex justify-content-between align-items-center border-bottom py-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="serviceId" value="@service.ServiceId" />
+                <span>@service.NameEn — @service.FeeAmount?.ToString("0.00") @service.FeeCurrency</span>
+                <button class="btn btn-sm btn-outline-success" type="submit">Request invoice</button>
+            </form>
+        }
+    }
+    else
+    {
+        <p class="baladi-muted mb-0">No service has a configured fee yet.</p>
+    }
+</div>
+
+@if (TempData["SuccessMessage"] is string success)
+{
+    <div class="alert alert-success">@success</div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="baladi-card p-3"><p class="baladi-muted mb-0">No sandbox payments yet.</p></div>
+}
+else
+{
+    <div class="baladi-card baladi-table-card">
+        <table class="baladi-table">
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Complaint</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Completed (UTC)</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var payment in Model)
+            {
+                <tr>
+                    <td>@payment.ProviderReference</td>
+                    <td><a asp-controller="Reports" asp-action="Details" asp-route-id="@payment.ReportId">@payment.ReportId</a></td>
+                    <td>@payment.Amount.ToString("0.00") @payment.Currency</td>
+                    <td>@payment.Status (@payment.Provider)</td>
+                    <td>@(payment.CompletedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,41 @@
+@model Baladi.CitizenPortal.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "My profile";
+    ViewData["BaladiShell"] = "app";
+}
+
+<div class="baladi-card p-3 mb-3">
+    <h1 class="h3 mb-1">My profile</h1>
+    <p class="baladi-muted mb-0">Manage your citizen account information.</p>
+</div>
+
+@if (TempData["SuccessMessage"] is string success)
+{
+    <div class="alert alert-success">@success</div>
+}
+
+<div class="baladi-card p-4 col-lg-7">
+<form asp-action="Profile" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="FullName" class="form-label"></label>
+        <input asp-for="FullName" class="form-control baladi-form-control" />
+        <span asp-validation-for="FullName" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control baladi-form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="PhoneNumber" class="form-label"></label>
+        <input asp-for="PhoneNumber" class="form-control baladi-form-control" />
+        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+    </div>
+    <button type="submit" class="baladi-btn-primary">Save</button>
+</form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

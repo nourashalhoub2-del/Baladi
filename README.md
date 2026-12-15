@@ -1,0 +1,281 @@
+# Baladi
+
+Baladi is a municipal reporting prototype with two independent ASP.NET Core MVC applications. Citizens submit local problems in **CitizenPortal**. Municipal staff view cases and change their status in **MunicipalityDesk**. RabbitMQ carries events in both directions; the applications never call each other over HTTP or read each other's database.
+
+The platform includes reporting, case assignment and SLA tracking, municipal billing, document/permit requests, an office appointment calendar, dashboards, exports and AI assistance. See [the reconciliation guide](docs/RECONCILIATION.md) for the combined feature status, database upgrades and verification commands. Older completion reports describe their original checkpoints.
+
+## Technologies and versions
+
+| Component | Version / requirement |
+| --- | --- |
+| Target framework | .NET 8.0 in all three solution projects |
+| SDK | .NET 8 SDK; this review used 8.0.100. No global.json pins the SDK |
+| Web framework | ASP.NET Core MVC, Razor views and built-in dependency injection |
+| EF Core NuGet packages | Microsoft.EntityFrameworkCore.SqlServer, Design and Tools: **8.0.22** |
+| RabbitMQ NuGet package | RabbitMQ.Client **7.2.0** |
+| EF CLI | dotnet-ef **8.0.22** |
+| NuGet CLI | Bundled with the SDK; review used **6.8.0.122**. No separate CLI installation needed |
+| Database | SQL Server 2016+; use compatibility level 130+ for EF8 JSON query support |
+| Broker | RabbitMQ with management UI, quorum queues and at-least-once dead-lettering support |
+| Local tools | Git, Docker, PowerShell 7 for supplied scripts; Node.js for dependency-free JavaScript checks |
+
+SQL compatibility details are in the [EF8 documentation](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-8.0/breaking-changes). Package versions above are declared by the repository; this review did not perform a fresh vulnerability audit or online NuGet restore.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    C[CitizenPortal MVC] --> CD[(BaladiCitizenDB)]
+    C -->|ReportCreated through local outbox| R[RabbitMQ]
+    R -->|ReportCreated| M[MunicipalityDesk MVC]
+    M --> MD[(BaladiMunicipalityDB)]
+    M -->|CaseStatusChanged through local outbox| R
+    R -->|CaseStatusChanged| C
+```
+
+Each app has Controllers/Views, Services, Repositories, Models, Data and Messaging folders. Controllers handle web requests, services validate business rules, repositories perform data access, and messaging workers synchronize data. Services also use their local DbContext for outbox transaction coordination. These are logical layers inside each MVC project, not separate domain/application assemblies.
+
+DbContexts, repositories and business services are scoped. RabbitMQ connection, topology and publisher objects are singletons. Hosted consumers and dispatchers create a DI scope for database work. Both apps reference **only SharedContracts**, not each other.
+
+| Application | Local database | Tables it owns |
+| --- | --- | --- |
+| CitizenPortal | BaladiCitizenDB | Reports, OutboxMessages, EF migration history |
+| MunicipalityDesk | BaladiMunicipalityDB | Cases, OutboxMessages, EF migration history |
+
+ReportId identifies the same business report across both databases. That is data replication through events, not a shared table or cross-database relationship. Keep database names distinct when overriding configuration.
+
+## Solution structure
+
+```text
+Baladi.sln
+Baladi.CitizenPortal/
+  Controllers/ Views/ ViewModels/ Services/ Repositories/
+  Models/ Data/Migrations/ Messaging/ wwwroot/
+Baladi.MunicipalityDesk/
+  Controllers/ Views/ ViewModels/ Services/ Repositories/
+  Models/ Data/Migrations/ Messaging/ wwwroot/
+Baladi.SharedContracts/
+  Messages/ReportCreated.cs
+  Messages/CaseStatusChanged.cs
+  Enums/ReportStatus.cs
+verification/
+  Task5/       submission JavaScript checks and historical web checks
+  Task6/       status/outbox service checks with simulated transactions; historical live script
+  Task7A/      current policy, outbox and lifecycle verification modes
+  Task7B/      outbox SQL scripts and offline startup check
+  Task7C/      final architecture checks and review report
+```
+
+SharedContracts contains no EF entities, database access or shared DbContext.
+
+## Clone and restore
+
+```powershell
+git clone https://github.com/nourashalhoub2-del/Baladi.git
+cd Baladi
+dotnet restore Baladi.sln
+dotnet build Baladi.sln --no-restore
+dotnet tool install --global dotnet-ef --version 8.0.22
+```
+
+If dotnet-ef is already installed, check `dotnet ef --version`; use `dotnet tool update --global dotnet-ef --version 8.0.22` when needed. The review describes the local working tree; uncommitted files are not present in a fresh clone until the owner publishes them. No commit or push was performed for this review.
+
+## Local credentials
+
+Both projects already declare separate UserSecretsId values. In Development, set the same broker password for each app using placeholders below. Replace placeholders privately; do not commit passwords or print secret lists in shared logs.
+
+```powershell
+dotnet user-secrets set "RabbitMq:Password" "<RABBITMQ_PASSWORD>" --project Baladi.CitizenPortal
+dotnet user-secrets set "RabbitMq:Password" "<RABBITMQ_PASSWORD>" --project Baladi.MunicipalityDesk
+dotnet user-secrets set "RabbitMq:UserName" "baladi" --project Baladi.CitizenPortal
+dotnet user-secrets set "RabbitMq:UserName" "baladi" --project Baladi.MunicipalityDesk
+dotnet user-secrets set "SeedAdmin:Email" "admin@baladi.local" --project Baladi.MunicipalityDesk
+dotnet user-secrets set "SeedAdmin:Password" "<STRONG_LOCAL_ADMIN_PASSWORD>" --project Baladi.MunicipalityDesk
+```
+
+`SeedAdmin:Password` must satisfy staff Identity rules: at least 8 characters, one uppercase, one lowercase, and one digit (non-alphanumeric not required). A placeholder like `YourChosenPassword!` **without a digit will not sync** and login will fail.
+
+MunicipalityDesk **requires** the same `RabbitMq:Password` (and recommended `SeedAdmin:*`) as CitizenPortal. Without them, the desk app exits at startup and no cases are consumed.
+
+In **Development** only, if `admin@baladi.local` (or your `SeedAdmin:Email`) already exists, startup **re-aligns its password** to the current `SeedAdmin:Password` in User Secrets so local login matches your configured secret (no database drop).
+
+CitizenPortal uses ASP.NET Core Identity for citizen self-registration and sign-in. MunicipalityDesk uses a separate Identity store for staff with roles **Admin**, **Manager**, and **Staff**. The first admin is created when `SeedAdmin:Email` and a **policy-compliant** `SeedAdmin:Password` are configured and no matching account exists; in Development, an existing admin’s password is re-synced on startup (see above). Citizens only see reports whose `CitizenUserId` matches the signed-in account; ownership is set server-side when a report is created.
+
+The default broker username is `baladi`, virtual host `/`, host `localhost`, port `5672`. Override `RabbitMq:UserName` in each app if your existing account differs. Passwords are omitted from appsettings files and validated at startup. Missing credentials are configuration errors, distinct from a temporary broker outage.
+
+User Secrets keeps development secrets outside the repository, but does **not encrypt** them. Environment variables such as `RabbitMq__Password` can override configuration; User Secrets is not a production vault. See [Microsoft's User Secrets guidance](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-8.0).
+
+## SQL Server and migrations
+
+Start an accessible SQL Server instance. Defaults use `Server=localhost`, Windows authentication, separate database names and `TrustServerCertificate=True` for local development. Grant the local developer access to the two databases. For SQL authentication, put complete connection strings in User Secrets:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:CitizenConnection" "Server=<SQL_SERVER>;Database=BaladiCitizenDB;User Id=<CITIZEN_SQL_USER>;Password=<SQL_PASSWORD>;Encrypt=True;TrustServerCertificate=True;" --project Baladi.CitizenPortal
+dotnet user-secrets set "ConnectionStrings:MunicipalityConnection" "Server=<SQL_SERVER>;Database=BaladiMunicipalityDB;User Id=<MUNICIPALITY_SQL_USER>;Password=<SQL_PASSWORD>;Encrypt=True;TrustServerCertificate=True;" --project Baladi.MunicipalityDesk
+```
+
+Each app has its own `InitialCreate` and `AddOutboxMessages` migrations. Do not recreate existing databases or generate those migrations again. Review the migration files and the additive SQL scripts in `verification/Task7B/` first.
+
+**Apply migrations only after explicit approval.** From the repository root, use configured Development connection strings:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet ef database update AddOutboxMessages --project Baladi.CitizenPortal --startup-project Baladi.CitizenPortal --context CitizenDbContext
+dotnet ef database update AddOutboxMessages --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
+dotnet ef database update AddAspNetCoreIdentity --project Baladi.CitizenPortal --startup-project Baladi.CitizenPortal --context CitizenDbContext
+dotnet ef database update AddAspNetCoreIdentity --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
+dotnet ef database update AddCaseNotesAndHistory --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
+dotnet ef database update AddSuggestedDepartmentToReports --project Baladi.CitizenPortal --startup-project Baladi.CitizenPortal --context CitizenDbContext
+dotnet ef database update AddDepartmentAndAiMetadata --project Baladi.MunicipalityDesk --startup-project Baladi.MunicipalityDesk --context MunicipalityDbContext
+```
+
+**Dashboard, AI, and SignalR:** see [docs/PLATFORM_FEATURES.md](docs/PLATFORM_FEATURES.md). Live demo script: [docs/DEMO.md](docs/DEMO.md).
+
+Optional AI (User Secrets on CitizenPortal only):
+
+```powershell
+dotnet user-secrets set "AiClassification:ApiKey" "<OPENAI_COMPATIBLE_API_KEY>" --project Baladi.CitizenPortal
+```
+
+Staff default URL after login: [Dashboard](http://localhost:5292/Dashboard). Citizen complaints: [Reports](http://localhost:5128/Reports).
+
+Citizens may edit or cancel their own reports only while status is **Submitted**; changes publish through the transactional outbox (`ReportDetailsChanged`, `ReportCancelled`). Internal case notes and history exist only in **BaladiMunicipalityDB** and are not exposed to CitizenPortal.
+
+For a fresh installation these apply InitialCreate followed by AddOutboxMessages. On an existing database they apply only missing migrations. No startup code automatically applies migrations. This review did not apply migrations or inspect the live migration history.
+
+## RabbitMQ Docker setup
+
+First check `docker ps -a`. If `baladi-rabbitmq` already exists, keep its data and settings; use `docker start baladi-rabbitmq` if stopped. Do not replace it, remove volumes or purge queues.
+
+For a **new installation only**, this PowerShell example creates a persistent local broker. Replace the password placeholder with the same private value used in both applications:
+
+```powershell
+docker volume create baladi-rabbitmq-data
+docker run -d --name baladi-rabbitmq --hostname baladi-rabbitmq `
+  --restart unless-stopped `
+  -p 127.0.0.1:5672:5672 -p 127.0.0.1:15672:15672 `
+  -v baladi-rabbitmq-data:/var/lib/rabbitmq `
+  -e RABBITMQ_DEFAULT_USER=baladi `
+  -e RABBITMQ_DEFAULT_PASS='<RABBITMQ_PASSWORD>' `
+  rabbitmq:4-management
+docker exec baladi-rabbitmq rabbitmq-diagnostics -q ping
+```
+
+Open the [local management UI](http://localhost:15672) and sign in privately. This example follows the [official RabbitMQ Docker installation](https://www.rabbitmq.com/docs/download), adds persistence, and binds ports to loopback. The image's major-version tag is not an exact reproducibility pin; the installed broker image/version could not be inspected during this review. Default-user environment settings initialize a new broker; they do not reset an existing volume's credentials.
+
+The applications declare durable topology on connection. Existing work queues are preserved; incompatible queue declarations must be investigated rather than fixed by deleting queues. Retry queues use quorum at-least-once dead-lettering with `reject-publish`, as described in the [RabbitMQ quorum documentation](https://www.rabbitmq.com/docs/quorum-queues).
+
+## Run both applications
+
+After local configuration and approved migrations, run these in separate terminals from the repository root:
+
+```powershell
+dotnet run --project Baladi.CitizenPortal --no-build --launch-profile http
+```
+
+```powershell
+dotnet run --project Baladi.MunicipalityDesk --no-build --launch-profile http
+```
+
+- [Citizen reports](http://localhost:5128/Reports)
+- [Municipal cases](http://localhost:5292/Cases)
+
+These launch profiles set Development so User Secrets loads. Stop each process with Ctrl+C. Each app can run while its peer is stopped. A configured but unavailable broker does not prevent web startup or local SQL operations; pending outbox events wait in SQL Server. SQL Server itself must be available for local writes.
+
+## Message catalogue
+
+JSON contracts use MessageId for event identity and ReportId for the business report. Status values serialize as numeric ReportStatus values. Retries preserve the same payload and MessageId.
+
+| Message type | Direction | Exchange | Routing key | Receiving queue |
+| --- | --- | --- | --- | --- |
+| ReportCreated | CitizenPortal → MunicipalityDesk | baladi.events (topic) | report.created | municipality.cases.queue |
+| ReportDetailsChanged | CitizenPortal → MunicipalityDesk | baladi.events (topic) | report.details.changed | municipality.cases.queue |
+| ReportCancelled | CitizenPortal → MunicipalityDesk | baladi.events (topic) | report.cancelled | municipality.cases.queue |
+| CaseStatusChanged | MunicipalityDesk → CitizenPortal | baladi.events (topic) | case.status.changed | citizen.updates.queue |
+
+ReportCreated carries CaseNumber, Category, Description, Location and CreatedAtUtc. CaseStatusChanged carries CaseNumber, Status, increasing Version and UpdatedAtUtc. SharedContracts defines both contracts and ReportStatus.
+
+| Destination | Retry exchange / queue | Dead-letter exchange / queue |
+| --- | --- | --- |
+| MunicipalityDesk | baladi.events.retry / municipality.cases.retry.queue | baladi.events.deadletter / municipality.cases.dlq |
+| CitizenPortal | baladi.events.retry / citizen.updates.retry.queue | baladi.events.deadletter / citizen.updates.dlq |
+
+Retry/dead-letter exchanges are direct and reuse each message's routing key. Retry/DLQ transfers are infrastructure operations, **not extra business message types**.
+
+## Reliable messaging and the Outbox
+
+1. CitizenPortal validates a report and saves the report plus ReportCreated outbox row in one EF SQL transaction. Submission-token replay returns the existing report without creating another event.
+2. MunicipalityDesk validates allowed transitions and performs a conditional SQL update against the expected Version. It saves Status, incremented Version, UpdatedAtUtc and CaseStatusChanged outbox row in one explicit transaction. A stale or unsuccessful update produces no event.
+3. Each background dispatcher reads due, unpublished rows inside a fresh DI scope. A transaction-owned SQL application lock prevents overlapping dispatchers against the same app database. It publishes stored JSON bytes without double serialization.
+4. Publication uses persistent messages, `mandatory: true` and tracked publisher confirmations. Only confirmed, routable publication is marked PublishedAtUtc. That marker means the broker accepted the event, not that the other app processed it.
+5. Failed publications remain in SQL. Attempts/LastError/NextAttemptAtUtc record progress. Backoff is 5, 10, 20, 40, 80, 160, then 300 seconds, capped indefinitely. Passes are limited to 20 messages with a two-second polling delay. The outer publication timeout is 30 seconds; the confirm wait is capped at 15 seconds.
+6. Consumers use prefetch 1 and manual acknowledgements. They ACK after successful local processing, a harmless duplicate/outdated result, or a confirmed transfer to retry/DLQ. A failed transfer leaves the original unacknowledged.
+7. Transient processing failures get three delayed retries after the initial attempt, with a five-second broker TTL. Invalid/conflicting messages and exhausted retries go to retained DLQs. Original bytes/identifiers survive forwarding. DLQs have no automatic consumer.
+8. Duplicate ReportCreated deliveries do not create another case or reset progress. CitizenPortal ignores exact duplicate/older versions; conditional SQL updates prevent races. MunicipalityDesk remains authoritative for status.
+
+This is **at-least-once delivery**. A crash after broker confirmation but before the SQL publication marker commits can cause another publication with the same MessageId. Idempotent consumers make that safe for current operations; exactly-once delivery is not claimed. Consumers reconnect every five seconds; established RabbitMQ connections also enable automatic recovery. Cancellation stops background loops, with unacknowledged/pending work retained.
+
+## Build and tests actually executed in Task 7C and the verification repair
+
+| Check | Real result |
+| --- | --- |
+| `dotnet build Baladi.sln --no-restore` | Passed: 0 warnings, 0 errors |
+| `dotnet build verification/Task6/Task6.Verification.csproj --no-restore` | Passed after updating verification for the Outbox API: 0 warnings, 0 errors |
+| `dotnet run --project verification/Task6 --no-build` | 205 service checks passed; verification-only transaction/save doubles, no live SQL or RabbitMQ |
+| `node verification/Task7C/architecture-checks.cjs` | 25 source/configuration checks passed |
+| `dotnet run --project verification/Task7A --no-restore -- --outbox-only` | 25 model/migration/consumer/idempotency checks passed; no live SQL/broker access |
+| Same verification project with `--policy-only` | 13 reliability policy checks passed |
+| Same verification project with `--lifecycle-only` | Both consumers and both dispatchers stopped within the ten-second deadlines against unreachable endpoints |
+| `node verification/Task5/report-create.test.cjs` | Passed: validation, double-click guard, page-cache restoration and no-jQuery fallback |
+| `./verification/Task7B/Verify-OfflineStartup.ps1` | Both home pages returned HTTP 200 with unreachable broker endpoints; launched apps stopped |
+| EF `migrations has-pending-model-changes` for each DbContext | Both match migration snapshots; this does not establish applied migration state |
+| `dotnet test Baladi.sln --no-build --no-restore` | Exited successfully, but the solution has no test-SDK projects; this is not an executed unit-test suite |
+| Legacy Task6 compile failure reported in the initial review | **Resolved**: obsolete direct-publisher assertions/fake replaced with current DbContext/outbox-result assertions |
+
+In the initial Task7C review, live broker verification could not proceed because the session could not read local User Secrets; Docker inspection was also denied. These were environment restrictions, not passing broker tests. Live broker/SQL integration was not rerun during the verification repair. Earlier result files under Task6/Task7A/Task7B are historical evidence and were not counted as new live test results. No migration was applied, test record deleted, queue purged, or Git commit/push performed. All application/test processes started for the review and repair were stopped.
+
+The Task6 repair changes verification and documentation only. Current executed checks have no failures. Its transaction doubles check service coordination, including simulated outbox-save and pre-commit failures; they do not validate real SQL rollback, an ambiguous commit, publisher confirms or broker outage/recovery. See the [updated Task6 verification guide](verification/Task6/Task6Guide.md). The historical live PowerShell script was not rerun and still needs review for outbox timing before reuse.
+
+## Manual verification still required
+
+Use only labelled synthetic reports and retain their records/messages. Apply pending migrations only with approval. Use the existing container, database and queues.
+
+1. **Normal round trip:** submit one report, record ReportId/CaseNumber, and confirm one municipal case appears. Change Submitted → UnderReview; refresh CitizenPortal until status/version become UnderReview/1. Inspect both outbox rows for PublishedAtUtc and cleared retry/error fields.
+2. **Offline report:** `docker stop baladi-rabbitmq`; restart both apps and submit a new report. Confirm the report and one unpublished ReportCreated row coexist in CitizenDB, with retries recorded. Restart CitizenPortal while the broker remains offline and verify the same MessageId survives. `docker start baladi-rabbitmq`; allow up to five minutes plus recovery/processing time for automatic case creation and publication marking.
+3. **Offline status:** stop RabbitMQ, change a valid municipal status once, and verify status/version/timestamp and pending CaseStatusChanged in MunicipalityDB. CitizenPortal stays at the previous version. Start RabbitMQ and verify automatic synchronization without repeating the change.
+4. **Concurrency/validation:** open two status forms for the same version; save one, then submit the stale one. Expect a concurrency warning and no second event. Invalid transitions produce no update/event. Replaying a citizen form produces no second report/event.
+5. **Duplicate publication:** stop both apps, reset only a selected published synthetic outbox row's PublishedAtUtc and NextAttemptAtUtc to NULL, retaining its payload/MessageId, then restart. Expect another attempt and publication marker, one municipal case, no progress reset and no citizen status regression. Repeat in both directions.
+6. **Retry/DLQ:** in the management UI publish a synthetic malformed JSON message with the correct routing key, persistent delivery and a unique message_id. It should appear in the matching DLQ, with preserved bytes/identity and a sanitized reason. Use requeue when inspecting. Controlled transient faults should show initial processing plus up to three retries before DLQ. Do not purge queues or replay unrelated failures.
+7. **Transactions/shutdown:** under a debugger, interrupt a synthetic municipal update after its conditional UPDATE but before commit; SQL should roll back both state and event. Test Ctrl+C while consuming/publishing and restart; pending work should recover safely. Also test broker restart while consumers are actively handling messages and two app instances competing for the dispatcher lock.
+
+In each app's own database, substitute a synthetic ReportId to inspect the outbox:
+
+```sql
+DECLARE @ReportId uniqueidentifier = '<REPORT_GUID>';
+SELECT MessageId, MessageType, RoutingKey, CreatedAtUtc, PublishedAtUtc,
+       Attempts, NextAttemptAtUtc, LastError
+FROM dbo.OutboxMessages
+WHERE JSON_VALUE(Payload, '$.ReportId') = CONVERT(nvarchar(36), @ReportId);
+```
+
+Check the matching Reports or Cases row in that same database. A non-null PublishedAtUtc alone does not prove the consumer committed. Keep RabbitMQ running and stop any apps you start after testing. Full SQL crash/rollback, live broker recovery, retry TTL/DLQ transfer, publisher nack/return and in-flight shutdown tests have **not** been rerun in Task7C.
+
+## Known bugs and limitations
+
+- **Historical tooling:** Task6's standalone service verification project now compiles and passes with outbox assertions. Its old live result file is historical, and older web scripts still assume pre-outbox timing and local tool locations; those scripts are not current live-test evidence.
+- **Citizen ownership:** reports created before the Identity migration may have a null `CitizenUserId` and will not appear in any citizen account until backfilled. Pre-migration anonymous reports are not automatically assigned.
+- **Staff accounts:** only admins can create staff users through MunicipalityDesk. There is no public staff registration endpoint.
+- **Eventual consistency:** retries can reorder events; latest status versions converge. Citizen and staff UIs also use SignalR for live badges; full intermediate transition history is not retained on the citizen side.
+- **Clock dependence:** status timestamps assume reasonably synchronized UTC clocks. Clock rollback can make a newer version fail timestamp validation and enter a DLQ.
+- **Operational work remains:** no automatic DLQ replay, alerts, outbox cleanup, permanent-publish-failure dashboard, reconciliation or historical-report backfill. Published rows and retained failures accumulate. Data backups/retention need an operational policy.
+- **Throughput and availability:** dispatch is serialized per database and holds a SQL transaction during a broker attempt. Sustained new traffic can delay older backed-off messages. A single broker/container and local SQL instances are not a high-availability deployment.
+- **Deployment checks remain:** live credentials, effective overridden database separation, applied migrations and broker image/topology were not inspected. Defaults are separate, but configuration overrides could point both apps at the same database. A fresh restore and package vulnerability audit were not executed.
+- **Shutdown is best effort:** cancellation paths pass isolated tests; live in-flight shutdown and severe network stalls remain manual checks. Forced termination can redeliver messages.
+
+## Professor requirements and next phase
+
+The supplied core architecture checklist is implemented in source; runtime evidence and remaining manual checks are detailed in [the final review](verification/Task7C/ArchitectureReview.md). The original professor rubric is not present in this checkout, so requirements beyond the supplied list cannot be certified.
+
+**Four business message types** are implemented: `ReportCreated`, `CaseStatusChanged`, `ReportDetailsChanged`, and `ReportCancelled`. Retry queues, DLQs and the outbox are infrastructure, not additional business types.
+
+Potential future municipal features include employee/department assignment, citizen feedback, attachments, notifications, authenticated roles, an audit history and municipal dashboards. Possible future contracts such as CaseAssigned and CitizenFeedbackSubmitted are proposals only; they are not implemented. Task7C adds documentation and verification, not these features.

@@ -1,0 +1,27 @@
+@model Baladi.MunicipalityDesk.ViewModels.ManageCaseViewModel
+@using Baladi.SharedContracts.Enums
+@{ ViewData["Title"] = "Manage case"; }
+<h1>Manage case @Model.CaseNumber</h1>
+<p>Assign responsibility, schedule a visit, and set the resolution deadline. All times below are UTC.</p>
+<form asp-action="Manage" asp-route-id="@Model.ReportId" method="post" class="col-lg-7">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <input asp-for="ExpectedVersion" type="hidden" />
+    <div class="mb-3"><label asp-for="Priority" class="form-label"></label>
+        <select asp-for="Priority" asp-items="Html.GetEnumSelectList<CasePriority>()" class="form-select"></select></div>
+    <div class="mb-3"><label asp-for="DepartmentId" class="form-label">Department</label>
+        <select asp-for="DepartmentId" asp-items="Model.Departments" class="form-select"><option value="">Unassigned</option></select></div>
+    <div class="mb-3"><label asp-for="AssignedStaffId" class="form-label">Responsible employee</label>
+        <select asp-for="AssignedStaffId" asp-items="Model.Employees" class="form-select"><option value="">Unassigned</option></select></div>
+    <div class="mb-3"><label asp-for="CrewId" class="form-label">Crew</label>
+        <select asp-for="CrewId" asp-items="Model.Crews" class="form-select"><option value="">Unassigned</option></select>
+        <div class="form-text">Choose a crew from the selected department. An employee, a crew, or both can be assigned.</div></div>
+    <div class="mb-3"><label asp-for="ScheduledForUtc" class="form-label"></label>
+        <input asp-for="ScheduledForUtc" type="datetime-local" class="form-control" /></div>
+    <div class="mb-3"><label asp-for="SlaDueAtUtc" class="form-label"></label>
+        <input asp-for="SlaDueAtUtc" type="datetime-local" class="form-control" />
+        <div class="form-text">Leave blank to calculate from report creation and department SLA: low = twice normal; high = at most 24 hours; urgent = at most 4 hours. Existing cases without a department use 72 normal hours. Deadlines may already be overdue.</div></div>
+    <button class="btn btn-primary" type="submit">Save case management</button>
+    <a asp-action="Details" asp-route-id="@Model.ReportId" class="btn btn-outline-secondary">Back</a>
+    <a asp-action="Manage" asp-route-id="@Model.ReportId" class="btn btn-link">Reload latest values</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

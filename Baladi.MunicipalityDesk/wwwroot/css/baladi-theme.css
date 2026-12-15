@@ -1,0 +1,118 @@
+:root {
+    --baladi-green: #075438;
+    --baladi-green-2: #147a46;
+    --baladi-green-dark: #063d2a;
+    --baladi-green-light: #dcefe0;
+    --baladi-ivory: #f7f8f3;
+    --baladi-white: #ffffff;
+    --baladi-text: #17251d;
+    --baladi-muted: #718078;
+    --baladi-red: #d62828;
+    --baladi-stone: #D7C5A3;
+    --baladi-amber: #d97706;
+    --baladi-blue: #2563eb;
+    --baladi-radius: 14px;
+    --baladi-shadow: 0 8px 24px rgba(7, 84, 56, 0.08);
+    --baladi-sidebar-width: 260px;
+}
+
+* { box-sizing: border-box; }
+
+body.baladi-body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-color: var(--baladi-ivory);
+    background-image: linear-gradient(180deg, rgba(215, 197, 163, 0.34) 0, transparent 240px);
+    color: var(--baladi-text);
+}
+
+html[dir="rtl"] body.baladi-body {
+    font-family: "Noto Naskh Arabic", "Segoe UI", sans-serif;
+}
+
+a { text-decoration: none; }
+
+.baladi-btn-primary {
+    background: var(--baladi-green);
+    border: 0;
+    color: #fff;
+    border-radius: 10px;
+    padding: .55rem 1.1rem;
+    font-weight: 600;
+}
+
+.baladi-btn-primary:hover { background: var(--baladi-green-dark); color: #fff; }
+
+.baladi-card {
+    background: var(--baladi-white);
+    border-radius: var(--baladi-radius);
+    box-shadow: var(--baladi-shadow);
+    border: 1px solid rgba(7, 84, 56, 0.06);
+    border-top: 3px solid var(--baladi-stone);
+}
+
+.baladi-notice-urgent { border-top-color: var(--baladi-red); }
+
+.baladi-muted { color: var(--baladi-muted); }
+
+.baladi-logo {
+    height: 58px;
+    width: auto;
+    max-width: 220px;
+    display: block;
+    object-fit: contain;
+}
+
+.baladi-logo.on-dark {
+    background: #fff;
+    border-radius: 12px;
+    padding: 4px 8px;
+}
+
+.baladi-logo.lg {
+    height: 92px;
+    max-width: 280px;
+}
+
+.assistant-message p { margin: 0 0 .5rem; }
+.assistant-message ul, .assistant-message ol { margin: 0 0 .5rem; padding-inline-start: 1.25rem; }
+.assistant-message a { color: var(--baladi-green-2); text-decoration: underline; }
+/* Keep Bootstrap actions consistent with Baladi's green visual identity. */
+:root { --bs-primary: #075438; --bs-primary-rgb: 7,84,56; --bs-link-color: #075438; --bs-link-hover-color: #063d2a; }
+.btn-primary, .btn-outline-primary {
+    --bs-btn-color: #fff; --bs-btn-bg: #075438; --bs-btn-border-color: #075438;
+    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #063d2a; --bs-btn-hover-border-color: #063d2a;
+    --bs-btn-focus-shadow-rgb: 20,122,70; --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #043322; --bs-btn-active-border-color: #043322;
+    --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: #075438; --bs-btn-disabled-border-color: #075438;
+    border-radius: 8px; font-weight: 600;
+}
+.btn-outline-primary { --bs-btn-color: #075438; --bs-btn-bg: transparent; --bs-btn-disabled-color: #075438; --bs-btn-disabled-bg: transparent; }
+.btn-link { --bs-btn-color: #075438; --bs-btn-hover-color: #063d2a; --bs-btn-active-color: #043322; }
+.pagination { --bs-pagination-color: #075438; --bs-pagination-hover-color: #063d2a; --bs-pagination-focus-color: #063d2a; --bs-pagination-active-bg: #075438; --bs-pagination-active-border-color: #075438; --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(7,84,56,.18); }
+.btn:focus-visible, .baladi-btn-primary:focus-visible { outline: 3px solid #b59a62; outline-offset: 3px; }
+
+/* Bootstrap 5.1 uses fixed button colors, so set properties as well as newer variables. */
+body .btn-primary, body .btn-primary:visited {
+    color: #fff; background-color: #075438; border-color: #075438;
+}
+body .btn-primary:hover, body .btn-primary:focus {
+    color: #fff; background-color: #063d2a; border-color: #063d2a;
+}
+body .btn-primary:active, body .btn-primary.active, body .btn-check:checked + .btn-primary,
+body .btn-check:active + .btn-primary { color: #fff; background-color: #043322; border-color: #043322; }
+body .btn-outline-primary, body .btn-outline-primary:visited { color: #075438; background-color: transparent; border-color: #075438; }
+body .btn-outline-primary:hover, body .btn-outline-primary:active, body .btn-outline-primary.active,
+body .btn-check:checked + .btn-outline-primary, body .btn-check:active + .btn-outline-primary {
+    color: #fff; background-color: #075438; border-color: #075438;
+}
+body .btn-primary:focus, body .btn-primary:active:focus, body .btn-outline-primary:focus,
+body .btn-outline-primary:active:focus, body .btn-check:focus + .btn-primary,
+body .btn-check:focus + .btn-outline-primary { box-shadow: 0 0 0 .25rem rgba(7,84,56,.22); }
+body .btn-primary:disabled, body .btn-primary.disabled { color: #fff; background-color: #075438; border-color: #075438; }
+body .btn-outline-primary:disabled, body .btn-outline-primary.disabled { color: #075438; background-color: transparent; border-color: #075438; }
+body .btn-link, body .btn-link:visited { color: #075438; } body .btn-link:hover { color: #063d2a; }
+body .page-link { color: #075438; } body .page-link:hover, body .page-link:focus { color: #063d2a; background-color: #e8f3ec; }
+body .page-item.active .page-link { color: #fff; background-color: #075438; border-color: #075438; }
+body .page-link:focus { box-shadow: 0 0 0 .25rem rgba(7,84,56,.22); }
+.baladi-nav-icon { width: 22px; height: 22px; flex: 0 0 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

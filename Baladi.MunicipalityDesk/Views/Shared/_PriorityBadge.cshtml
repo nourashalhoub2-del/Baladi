@@ -1,0 +1,10 @@
+@model string
+@{
+    var css = Model switch
+    {
+        "High" => "baladi-priority-high",
+        "Medium" => "baladi-priority-medium",
+        _ => "baladi-priority-low"
+    };
+}
+<span class="baladi-badge @css">@Model</span>

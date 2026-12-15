@@ -1,0 +1,27 @@
+@model IReadOnlyList<Baladi.CitizenPortal.Models.PublicOffice>
+@using Baladi.CitizenPortal.Models
+@{
+    ViewData["Title"] = "Municipal locations";
+    ViewData["BaladiShell"] = User.Identity?.IsAuthenticated == true ? "app" : "landing";
+    var hours = (IReadOnlyList<PublicOfficeHour>)ViewBag.Hours;
+    string Day(int day) => day switch { 0 => "Sunday", 1 => "Monday", 2 => "Tuesday", 3 => "Wednesday", 4 => "Thursday", 5 => "Friday", _ => "Saturday" };
+}
+<section class="baladi-landing-section">
+    <h1 class="h3">Municipal offices</h1>
+    <p class="baladi-muted">Only offices published by the municipality are listed. The complaint map remains on the complaint form.</p>
+    @if (Model.Count == 0) { <p>No office has been published.</p> }
+    @foreach (var office in Model)
+    {
+        <article class="baladi-card p-3 mb-3">
+            <h2 class="h5">@office.NameEn</h2>
+            <p>@office.NameAr · @office.NameFr</p>
+            <p>@(string.IsNullOrWhiteSpace(office.AddressEn) ? "Address not published." : office.AddressEn)</p>
+            <ul>
+                @foreach (var hour in hours.Where(item => item.OfficeId == office.OfficeId))
+                {
+                    <li>@(hour.IsClosed ? $"{Day(hour.DayOfWeek)}: closed" : $"{Day(hour.DayOfWeek)}: {hour.Opens}–{hour.Closes}")</li>
+                }
+            </ul>
+        </article>
+    }
+</section>

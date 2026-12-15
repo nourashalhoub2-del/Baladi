@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" role="img" aria-label="Lebanese mountain landscape illustration">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a8f5c"/>
+      <stop offset="55%" stop-color="#147A46"/>
+      <stop offset="100%" stop-color="#063D2A"/>
+    </linearGradient>
+    <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DCEFE0" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#063D2A" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="420" fill="url(#sky)"/>
+  <rect width="1440" height="420" fill="url(#haze)"/>
+  <polygon points="0,320 180,160 320,300 0,420" fill="#054a32" opacity="0.85"/>
+  <polygon points="120,340 380,120 620,310 900,200 1200,280 1440,240 1440,420 0,420" fill="#075438" opacity="0.75"/>
+  <polygon points="400,360 700,200 980,320 1440,300 1440,420 0,420" fill="#063D2A" opacity="0.9"/>
+  <g fill="#8b7355" opacity="0.55">
+    <rect x="920" y="268" width="36" height="28" rx="2"/>
+    <rect x="960" y="258" width="42" height="38" rx="2"/>
+    <rect x="1010" y="272" width="32" height="24" rx="2"/>
+    <polygon points="978,258 1002,228 1026,258" fill="#6b563f"/>
+  </g>
+  <g fill="#ffffff" opacity="0.92">
+    <path d="M1080 300 L1095 270 L1100 300 L1108 300 L1110 285 L1112 300 L1120 300 L1105 320 L1090 300 Z"/>
+    <path d="M1125 305 L1138 278 L1142 305 L1148 305 L1150 292 L1152 305 L1158 305 L1145 322 L1132 305 Z"/>
+    <path d="M1188 295 L1202 265 L1206 295 L1212 295 L1214 282 L1216 295 L1222 295 L1208 315 L1194 295 Z"/>
+  </g>
+  <rect x="1135" y="248" width="22" height="14" fill="#D62828" opacity="0.9" rx="1"/>
+  <rect x="1160" y="248" width="22" height="14" fill="#ffffff" opacity="0.9" rx="1"/>
+  <rect x="1147" y="234" width="4" height="20" fill="#718078"/>
+</svg>

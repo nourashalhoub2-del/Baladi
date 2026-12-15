@@ -1,0 +1,22 @@
+@model Baladi.SharedContracts.Enums.ReportStatus
+@using Baladi.SharedContracts.Enums
+@{
+    var css = Model switch
+    {
+        ReportStatus.Submitted => "baladi-status-submitted",
+        ReportStatus.UnderReview => "baladi-status-underreview",
+        ReportStatus.Assigned => "baladi-status-inprogress",
+        ReportStatus.InProgress => "baladi-status-inprogress",
+        ReportStatus.Resolved or ReportStatus.Closed => "baladi-status-resolved",
+        ReportStatus.Rejected => "baladi-status-rejected",
+        ReportStatus.Cancelled => "baladi-status-cancelled",
+        _ => "baladi-status-submitted"
+    };
+    var label = Model switch
+    {
+        ReportStatus.UnderReview => "Under Review",
+        ReportStatus.InProgress => "In Progress",
+        _ => Model.ToString()
+    };
+}
+<span class="baladi-badge @css">@T[label]</span>

@@ -1,0 +1,34 @@
+@model IReadOnlyList<Baladi.CitizenPortal.Models.PublicAnnouncementItem>
+@using Baladi.SharedContracts
+@{
+    ViewData["Title"] = "Announcements";
+    ViewData["BaladiShell"] = User.Identity?.IsAuthenticated == true ? "app" : "landing";
+    var culture = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+}
+
+<section class="baladi-landing-section">
+    <div class="baladi-section-title">
+        <h1 class="h3">Municipal announcements</h1>
+        <p class="baladi-muted mb-0">Notices published for the language you are reading.</p>
+    </div>
+    @if (Model.Count == 0)
+    {
+        var others = ViewBag.OtherLanguages as IReadOnlyList<string> ?? Array.Empty<string>();
+        if (others.Count > 0)
+        {
+            <p class="baladi-muted">No announcements are published in this language. Published notices are available in @string.Join(", ", others). Change the website language to read them.</p>
+        }
+        else
+        {
+            <p class="baladi-muted">No announcements are published in this language.</p>
+        }
+    }
+    @foreach (var item in Model)
+    {
+        <article class="baladi-card p-4 mb-3 @(item.Kind == "Emergency" ? "baladi-notice-urgent" : "")">
+            <p class="small text-uppercase baladi-muted mb-1">@item.Kind</p>
+            <h2 class="h5">@CivicText.Choose(item.TitleEn, item.TitleAr, item.TitleFr, culture)</h2>
+            <p class="mb-0">@CivicText.Choose(item.BodyEn, item.BodyAr, item.BodyFr, culture)</p>
+        </article>
+    }
+</section>

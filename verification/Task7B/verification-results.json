@@ -1,0 +1,22 @@
+{
+  "solutionBuild": {
+    "passed": true,
+    "warnings": 0,
+    "errors": 0
+  },
+  "outboxModelAndConsumerChecks": 25,
+  "consumerPolicyChecks": 13,
+  "migrationSnapshotsMatch": true,
+  "migrationsApplied": false,
+  "offlineStartup": {
+    "CitizenPortal": 200,
+    "MunicipalityDesk": 200,
+    "syntheticUnreachableBroker": true,
+    "localDatabaseWritesTested": false
+  },
+  "liveOutageRecoveryTests": "Deferred until migration approval/application; exact manual steps in Task7BGuide.md",
+  "startedApplicationAndTestProcessesStopped": true,
+  "queuesDeletedOrPurged": false,
+  "historicalReportsRepublished": false,
+  "committedOrPushed": false
+}

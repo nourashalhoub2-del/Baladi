@@ -1,0 +1,42 @@
+@model Baladi.MunicipalityDesk.ViewModels.AnnouncementForm
+@using Baladi.SharedContracts
+@{
+    ViewData["Title"] = Model.AnnouncementId is null ? "New announcement" : "Edit announcement";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<form asp-action="Save" method="post" class="baladi-card p-4">
+    @Html.AntiForgeryToken()
+    <input asp-for="AnnouncementId" type="hidden" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="Kind" class="form-label">Type</label>
+            <select asp-for="Kind" class="form-select">
+                @foreach (var kind in AnnouncementKinds.All)
+                {
+                    <option value="@kind">@kind</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check">
+                <input asp-for="IsPublished" class="form-check-input" />
+                <label asp-for="IsPublished" class="form-check-label">Published</label>
+            </div>
+        </div>
+        <div class="col-md-4"><div class="form-check"><input asp-for="PublishEnglish" class="form-check-input" /><label asp-for="PublishEnglish" class="form-check-label">Publish in English</label></div></div>
+        <div class="col-md-4"><div class="form-check"><input asp-for="PublishArabic" class="form-check-input" /><label asp-for="PublishArabic" class="form-check-label">Publish in Arabic</label></div></div>
+        <div class="col-md-4"><div class="form-check"><input asp-for="PublishFrench" class="form-check-input" /><label asp-for="PublishFrench" class="form-check-label">Publish in French</label></div></div>
+        <div class="col-12"><label asp-for="TitleEn" class="form-label">Title (English)</label><input asp-for="TitleEn" class="form-control" /></div>
+        <div class="col-12"><label asp-for="BodyEn" class="form-label">Text (English)</label><textarea asp-for="BodyEn" class="form-control" rows="4"></textarea></div>
+        <div class="col-12"><label asp-for="TitleAr" class="form-label">العنوان بالعربية</label><input asp-for="TitleAr" class="form-control" dir="rtl" /></div>
+        <div class="col-12"><label asp-for="BodyAr" class="form-label">النص بالعربية</label><textarea asp-for="BodyAr" class="form-control" rows="4" dir="rtl"></textarea></div>
+        <div class="col-12"><label asp-for="TitleFr" class="form-label">Titre en français</label><input asp-for="TitleFr" class="form-control" /></div>
+        <div class="col-12"><label asp-for="BodyFr" class="form-label">Texte en français</label><textarea asp-for="BodyFr" class="form-control" rows="4"></textarea></div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="baladi-btn-primary">Save and publish</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+    </div>
+</form>

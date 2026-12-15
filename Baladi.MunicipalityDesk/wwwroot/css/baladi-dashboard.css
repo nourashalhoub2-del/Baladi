@@ -1,0 +1,152 @@
+.baladi-hero-scenic {
+    background: var(--baladi-green-dark) url('../images/hero-scenic.svg') center bottom/cover no-repeat;
+}
+
+.baladi-hero {
+    border-radius: var(--baladi-radius);
+    overflow: hidden;
+    min-height: 150px;
+    background: var(--baladi-green-dark) center/cover no-repeat;
+    position: relative;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--baladi-shadow);
+}
+
+.baladi-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(6, 61, 42, .82) 0%, rgba(6, 61, 42, .35) 55%, rgba(6, 61, 42, .15) 100%);
+}
+
+.baladi-hero-inner {
+    position: relative;
+    z-index: 1;
+    padding: 1.75rem 2rem;
+    color: #fff;
+    max-width: 640px;
+}
+
+.baladi-hero h1 {
+    font-size: clamp(1.35rem, 2vw, 1.85rem);
+    font-weight: 800;
+    margin: 0 0 .35rem;
+}
+
+.baladi-hero p {
+    margin: 0;
+    opacity: .92;
+    font-size: .95rem;
+}
+
+.baladi-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.baladi-kpi-card {
+    background: var(--baladi-white);
+    border-radius: var(--baladi-radius);
+    padding: 1.1rem 1.15rem;
+    border: 1px solid rgba(7, 84, 56, 0.06);
+    box-shadow: var(--baladi-shadow);
+}
+
+.baladi-kpi-card .label {
+    font-size: .82rem;
+    color: var(--baladi-muted);
+    margin-bottom: .35rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.baladi-kpi-card .value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: var(--baladi-text);
+    line-height: 1.1;
+}
+
+.baladi-kpi-card.kpi-green { border-left: 4px solid var(--baladi-green-2); }
+.baladi-kpi-card.kpi-amber { border-left: 4px solid var(--baladi-amber); }
+.baladi-kpi-card.kpi-red { border-left: 4px solid var(--baladi-red); }
+
+.baladi-grid-dashboard {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 1rem;
+}
+
+.baladi-chart-card {
+    padding: 1.1rem;
+    height: 100%;
+}
+
+.baladi-chart-card h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 .75rem;
+}
+
+.baladi-resolution-ring {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto;
+    position: relative;
+}
+
+.baladi-resolution-value {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--baladi-green);
+}
+
+.baladi-location-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.baladi-location-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: .45rem 0;
+    border-bottom: 1px solid rgba(7, 84, 56, 0.08);
+    font-size: .88rem;
+}
+
+.baladi-page-hero-compact {
+    border-radius: var(--baladi-radius);
+    padding: 1.35rem 1.5rem;
+    color: #fff;
+    margin-bottom: 1rem;
+    position: relative;
+    overflow: hidden;
+    min-height: 100px;
+}
+
+.baladi-page-hero-compact::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(6, 61, 42, 0.88), rgba(7, 84, 56, 0.45));
+}
+
+.baladi-page-hero-compact > * { position: relative; z-index: 1; }
+
+.baladi-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: end;
+    margin-bottom: 1rem;
+    padding: 1rem;
+}

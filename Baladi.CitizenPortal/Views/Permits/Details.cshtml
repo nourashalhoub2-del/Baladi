@@ -1,0 +1,28 @@
+@model Baladi.CitizenPortal.ViewModels.PermitDetailsViewModel
+@using Baladi.SharedContracts.Permits
+@{ ViewData["Title"]="Document request details"; var request=Model.Request; }
+<h1>Document request details</h1>
+@if(TempData["SuccessMessage"] is string success) { <div class="alert alert-success">@success</div> }
+<dl class="row">
+    <dt class="col-sm-3">Reference</dt><dd class="col-sm-9">@request.Reference</dd>
+    <dt class="col-sm-3">Request type</dt><dd class="col-sm-9">@request.Kind</dd>
+    <dt class="col-sm-3">Subject</dt><dd class="col-sm-9">@request.Subject</dd>
+    <dt class="col-sm-3">Details</dt><dd class="col-sm-9" style="white-space:pre-wrap">@request.Details</dd>
+    <dt class="col-sm-3">Confirmed status</dt><dd class="col-sm-9">@request.Status</dd>
+    <dt class="col-sm-3">Staff instructions / decision</dt><dd class="col-sm-9" style="white-space:pre-wrap">@(request.StaffNote??"Awaiting synchronization")</dd>
+</dl>
+@if(request.PendingSubmissionId.HasValue) { <p class="alert alert-warning">A submission is waiting for municipality confirmation. Refresh to see its result.</p> }
+else if(request.Status==PermitStatus.NeedsInformation) { <a asp-action="Information" asp-route-id="@request.Id" class="btn btn-primary">Provide more information</a> }
+@if(request.Status==PermitStatus.Approved) { <p class="alert alert-success">Approval recorded for this project request. No official certificate or permit file is generated.</p> }
+<a asp-action="Index" class="btn btn-outline-secondary">All requests</a>
+<h2 class="h4 mt-4">Submissions and supporting files</h2>
+@foreach(var submission in Model.Submissions)
+{
+    <section class="card mb-3"><div class="card-body">
+        <h3 class="h6">@submission.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC — @submission.Outcome</h3>
+        <p style="white-space:pre-wrap">@submission.Note</p><p class="text-muted">@submission.OutcomeReason</p>
+        <ul>@foreach(var file in Model.Attachments.Where(x=>x.SubmissionId==submission.Id))
+        { <li><a asp-action="Download" asp-route-id="@file.Id">Download @file.FileName</a></li> }</ul>
+    </div></section>
+}
+<p class="text-muted">Files in a rejected submission remain in your account but were not accepted into the municipal request.</p>

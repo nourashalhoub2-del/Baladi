@@ -1,0 +1,32 @@
+@model Baladi.CitizenPortal.ViewModels.BillingIndexViewModel
+@using Baladi.SharedContracts.Finance
+@{ ViewData["Title"] = "Taxes and fees"; }
+<h1>My taxes and fees</h1>
+<p class="alert alert-info">Project demonstration: all charges and payments here are simulated. No real money is collected.</p>
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success">@success</div> }
+@if (TempData["WarningMessage"] is string warning) { <div class="alert alert-warning">@warning</div> }
+@if (Model.Account is null)
+{
+    <p>Activate your billing profile so municipal staff can issue charges to your account. Your name and email will be shared with the municipal billing desk.</p>
+    <form asp-action="Activate" method="post"><button class="btn btn-primary" type="submit">Activate billing profile</button></form>
+}
+else
+{
+    <p>Billing account: @Model.Account.FullName (@Model.Account.Email). Refresh to see newly issued charges and confirmed payments.</p>
+    <h2 class="h5">Outstanding balances</h2>
+    @foreach (var currency in new[] { "USD", "LBP" })
+    {
+        <p><strong>@currency @Model.Charges.Where(x => x.Currency == currency && x.Status == ChargeStatus.Unpaid).Sum(x => x.Amount).ToString("N2")</strong></p>
+    }
+    <p class="text-muted">Pending simulations remain in your balance until confirmed. Different currencies are shown separately.</p>
+    @if (Model.Charges.Count == 0) { <p>No charges received yet.</p> }
+    <div class="table-responsive"><table class="table"><thead><tr><th>Reference / description</th><th>Amount</th><th>Due (UTC)</th><th>Status</th><th></th></tr></thead><tbody>
+    @foreach (var c in Model.Charges)
+    {
+        <tr><td>@c.Reference<br />@c.Description</td><td>@c.Currency @c.Amount.ToString("N2")</td><td>@c.DueAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+        <td>@c.Status @(c.PendingPaymentId.HasValue ? "(confirmation pending)" : "")
+            @if (c.Status == ChargeStatus.Unpaid && c.DueAtUtc < DateTimeOffset.UtcNow) { <span class="badge bg-danger">Overdue</span> }
+        </td><td><a asp-action="Details" asp-route-id="@c.Id">View charge</a></td></tr>
+    }
+    </tbody></table></div>
+}

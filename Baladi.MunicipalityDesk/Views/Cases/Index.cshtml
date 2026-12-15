@@ -1,0 +1,73 @@
+@model IReadOnlyList<MunicipalCase>
+@using Baladi.MunicipalityDesk.Services
+@using Baladi.SharedContracts.Enums
+@{
+    ViewData["Title"] = "Complaints";
+    var currentPage = (int?)ViewBag.Page ?? 1;
+    var pageCount = (int?)ViewBag.PageCount ?? 1;
+    var routes = new Dictionary<string, string> {
+        ["search"] = (string?)ViewBag.Search ?? "", ["status"] = ViewBag.Status?.ToString() ?? "",
+        ["priority"] = ViewBag.Priority?.ToString() ?? "", ["departmentId"] = ViewBag.DepartmentId?.ToString() ?? "",
+        ["overdueOnly"] = ((bool?)ViewBag.OverdueOnly ?? false).ToString()
+    };
+}
+<div class="complaints-page">
+<header class="complaints-hero">
+    <h1>Incoming Complaints</h1><p>Track and manage citizen reports.</p>
+</header>
+<section class="complaints-stats" aria-label="Complaint statistics">
+    <article class="complaints-stat"><div><span>Total complaints</span><strong>@(ViewBag.TotalComplaints ?? Model.Count)</strong></div></article>
+    <article class="complaints-stat"><div><span>In progress</span><strong>@(ViewBag.InProgress ?? 0)</strong></div></article>
+    <article class="complaints-stat"><div><span>Resolved</span><strong>@(ViewBag.Resolved ?? 0)</strong></div></article>
+</section>
+<form method="get" class="complaints-filters" role="search">
+    <label class="complaints-search"><span aria-hidden="true">⌕</span><input name="search" type="search" value="@ViewBag.Search" placeholder="Search complaints…" aria-label="Search complaints" /></label>
+    <select name="status" class="form-select" aria-label="Status"><option value="">All statuses</option>
+        @foreach (var value in Enum.GetValues<ReportStatus>()) { <option value="@value" selected="@(ViewBag.Status is ReportStatus selectedStatus && selectedStatus == value)">@value</option> }
+    </select>
+    <select name="priority" class="form-select" aria-label="Priority"><option value="">All priorities</option>
+        @foreach (var value in Enum.GetValues<CasePriority>()) { <option value="@value" selected="@(ViewBag.Priority is CasePriority selectedPriority && selectedPriority == value)">@value</option> }
+    </select>
+    <select name="departmentId" class="form-select" aria-label="Department"><option value="">All departments</option>
+        @foreach (var value in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)(ViewBag.Departments ?? Array.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>())) { <option value="@value.Value" selected="@(ViewBag.DepartmentId?.ToString() == value.Value)">@value.Text</option> }
+    </select>
+    <button type="submit" class="btn btn-primary">▽ &nbsp;Filter</button>
+    <div class="complaints-filter-extra"><label><input type="checkbox" name="overdueOnly" value="true" checked="@((bool?)ViewBag.OverdueOnly ?? false)" /> Overdue only</label><a asp-action="Index">Clear filters</a></div>
+</form>
+<section class="complaints-table-card" aria-label="Incoming complaints">
+<div class="table-responsive">
+<table id="cases-table" class="complaints-table">
+<thead><tr><th>Case / Complaint</th><th>Location</th><th>Priority</th><th>Status</th><th>Department</th><th>SLA</th><th>Actions</th></tr></thead>
+<tbody>
+@foreach (var item in Model)
+{
+    var sla = CaseRules.SlaState(item.Status, item.SlaDueAtUtc, item.ResolvedAtUtc, DateTimeOffset.UtcNow);
+    var overdue = sla is "Overdue" or "Resolved late";
+    <tr data-case-id="@item.ReportId">
+        <td><strong class="complaint-category">@item.Category</strong><span class="complaint-reference">@item.CaseNumber</span></td>
+        <td class="complaint-location">@item.Location</td>
+        <td><partial name="_PriorityBadge" model="@(CasePresentationHelper.PriorityLabel(item))" /></td>
+        <td data-status-badge><partial name="_StatusBadge" model="item.Status" /></td>
+        <td>@item.Department</td>
+        <td><span class="complaint-sla @(overdue ? "is-overdue" : "")"><span aria-hidden="true">◷</span> @sla</span></td>
+        <td><div class="complaint-actions"><a asp-action="Details" asp-route-id="@item.ReportId" class="btn btn-sm btn-outline-primary"><svg class="complaint-icon" aria-hidden="true"><use href="/images/navigation.svg#eye" /></svg> View details</a>
+        <div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions for @item.CaseNumber">•••</button>
+        <ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item" asp-action="Details" asp-route-id="@item.ReportId">View details</a></li>
+        @if (item.Status is not (ReportStatus.Closed or ReportStatus.Rejected or ReportStatus.Cancelled)) {<li><a class="dropdown-item" asp-action="Manage" asp-route-id="@item.ReportId">Assignment &amp; schedule</a></li><li><a class="dropdown-item" asp-action="UpdateStatus" asp-route-id="@item.ReportId">Update status</a></li>}
+        </ul></div></div></td>
+    </tr>
+}
+@if (Model.Count == 0) {<tr><td colspan="7" class="complaints-empty">No complaints match these filters.</td></tr>}
+</tbody></table>
+</div>
+<footer class="complaints-pagination">
+<span>Showing @(ViewBag.FirstItem ?? (Model.Count > 0 ? 1 : 0))–@(ViewBag.LastItem ?? Model.Count) of @(ViewBag.FilteredCount ?? Model.Count) complaints</span>
+<nav aria-label="Complaint pages"><ul class="pagination mb-0">
+<li class="page-item @(currentPage == 1 ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-all-route-data="routes" asp-route-page="@(currentPage - 1)" aria-label="Previous page" tabindex="@(currentPage == 1 ? -1 : 0)">‹</a></li>
+@for (var number = Math.Max(1, currentPage - 2); number <= Math.Min(pageCount, currentPage + 2); number++) {
+<li class="page-item @(number == currentPage ? "active" : "")"><a class="page-link" asp-action="Index" asp-all-route-data="routes" asp-route-page="@number" aria-current="@(number == currentPage ? "page" : null)">@number</a></li>
+}
+<li class="page-item @(currentPage == pageCount ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-all-route-data="routes" asp-route-page="@(currentPage + 1)" aria-label="Next page" tabindex="@(currentPage == pageCount ? -1 : 0)">›</a></li>
+</ul></nav></footer>
+</section>
+</div>

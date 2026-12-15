@@ -1,0 +1,167 @@
+{
+  "VerificationExchange": "baladi.verification.task7a.20261121221008.b2793bb4",
+  "Checks": [
+    "Consistent implementation in both apps: ConsumerFailurePolicy.cs",
+    "Consistent implementation in both apps: ReliableConsumer.cs",
+    "Consistent implementation in both apps: RabbitMqReliabilityTopology.cs",
+    "Three retries after initial attempt",
+    "Invalid/missing/conflicting messages are permanent",
+    "Timeout/concurrency failures are retryable",
+    "Forward preserves identifiers/type and makes delivery persistent",
+    "Forward cannot expire early and retains origin metadata",
+    "Original properties are not mutated and custom headers survive",
+    "Diagnostics exclude raw exception content",
+    "Application retry count survives forwarding",
+    "Broker retry history prevents a missing header resetting attempts",
+    "Invalid retry metadata is a permanent failure",
+    "Both actual consumers process a valid event after malformed events",
+    "Temporary repository failure recovered on third processing attempt",
+    "Temporary repository failure recovered on third processing attempt",
+    "DLQ preserves exact payload and MessageId in municipality",
+    "DLQ preserves custom headers and safe diagnostics in municipality",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in municipality",
+    "DLQ preserves custom headers and safe diagnostics in municipality",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in municipality",
+    "DLQ preserves custom headers and safe diagnostics in municipality",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in municipality",
+    "DLQ preserves custom headers and safe diagnostics in municipality",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in municipality",
+    "DLQ preserves custom headers and safe diagnostics in municipality",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in municipality",
+    "DLQ preserves custom headers and safe diagnostics in municipality",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in citizen",
+    "DLQ preserves custom headers and safe diagnostics in citizen",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in citizen",
+    "DLQ preserves custom headers and safe diagnostics in citizen",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in citizen",
+    "DLQ preserves custom headers and safe diagnostics in citizen",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in citizen",
+    "DLQ preserves custom headers and safe diagnostics in citizen",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in citizen",
+    "DLQ preserves custom headers and safe diagnostics in citizen",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in citizen",
+    "DLQ preserves custom headers and safe diagnostics in citizen",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "DLQ preserves exact payload and MessageId in citizen",
+    "DLQ preserves custom headers and safe diagnostics in citizen",
+    "DLQ retry count distinguishes permanent failure from exhaustion",
+    "Duplicate/conflicting ReportCreated did not reset an existing case status",
+    "Duplicate/outdated/conflicting statuses did not overwrite newer citizen state",
+    "Duplicates and outdated messages are classified separately",
+    "Unroutable retry forward leaves original payload/identifier safely in work queue",
+    "Forwarding failure does not terminate hosted consumer",
+    "Consumer resumes safely after forwarding route is restored",
+    "Existing connection manager reconnects and consumer processes subsequent messages",
+    "Consumer diagnostics contain no complaint bodies or credentials",
+    "Both consumer tasks remain operational after all poison messages"
+  ],
+  "RetainedSyntheticFailures": [
+    {
+      "Direction": "municipality",
+      "MessageId": "6ca8f130-70a9-43c0-9256-b7e9082c2f95",
+      "ReportId": "ea2d9e11-d2c7-4336-a5ac-78472fabd3d9",
+      "RetryCount": 0,
+      "Reason": "MalformedJsonOrMissingProperties"
+    },
+    {
+      "Direction": "municipality",
+      "MessageId": "5a29238c-a538-454f-a5ef-b2261254861a",
+      "ReportId": "f5757a9a-152d-48a1-90c9-2a4a9a669bd6",
+      "RetryCount": 0,
+      "Reason": "MalformedJsonOrMissingProperties"
+    },
+    {
+      "Direction": "municipality",
+      "MessageId": "74704fc6-c586-4c09-b662-73242f11fee6",
+      "ReportId": "05e0c4ca-8247-420e-8b3e-bf06b3e31bec",
+      "RetryCount": 0,
+      "Reason": "InvalidOrConflictingMessage"
+    },
+    {
+      "Direction": "municipality",
+      "MessageId": "9b8881c5-ea71-40e6-9be9-ad192c86d5e3",
+      "ReportId": "0bac500c-70eb-47b2-809a-ea3f449b91e7",
+      "RetryCount": 0,
+      "Reason": "InvalidOrConflictingMessage"
+    },
+    {
+      "Direction": "municipality",
+      "MessageId": "87a92af6-fb69-4960-8721-5dd163e9a3b4",
+      "ReportId": "4ff70552-9a6f-43c9-85a4-a4ba4f10638d",
+      "RetryCount": 0,
+      "Reason": "InvalidOrConflictingMessage"
+    },
+    {
+      "Direction": "municipality",
+      "MessageId": "f2b6bae3-e7ba-4a40-b79f-a448ee1cdc50",
+      "ReportId": "e3c7bd98-f0c9-45dd-ad76-96a09f89269b",
+      "RetryCount": 3,
+      "Reason": "ProcessingTimeout"
+    },
+    {
+      "Direction": "citizen",
+      "MessageId": "f8706a0a-3213-4a4b-8535-38668148f728",
+      "ReportId": "9a00799b-87bc-4107-a2d2-6a8fc6c88e78",
+      "RetryCount": 0,
+      "Reason": "MalformedJsonOrMissingProperties"
+    },
+    {
+      "Direction": "citizen",
+      "MessageId": "1f0b176c-967c-4ee5-a394-fc1da84561a1",
+      "ReportId": "9e696fd6-f272-449c-9b61-a01f987c4890",
+      "RetryCount": 0,
+      "Reason": "MalformedJsonOrMissingProperties"
+    },
+    {
+      "Direction": "citizen",
+      "MessageId": "214ce061-b6eb-4bfe-a1e9-341d18a4b346",
+      "ReportId": "e25986fb-21ff-4de8-b4ec-174784e1beab",
+      "RetryCount": 0,
+      "Reason": "InvalidOrConflictingMessage"
+    },
+    {
+      "Direction": "citizen",
+      "MessageId": "c47493b6-e449-42f9-addc-d3ab18a9fb08",
+      "ReportId": "5477c2a8-a6b3-4671-9421-bb5a9b7bfd43",
+      "RetryCount": 0,
+      "Reason": "UnknownReportIdentifier"
+    },
+    {
+      "Direction": "citizen",
+      "MessageId": "be8b916c-3fdb-4993-a238-7d096954d10f",
+      "ReportId": "3d186725-35a0-4337-88be-8a0e25142651",
+      "RetryCount": 0,
+      "Reason": "InvalidOrConflictingMessage"
+    },
+    {
+      "Direction": "citizen",
+      "MessageId": "995b6a37-bf7c-41a3-bf22-f0af0e7cfcef",
+      "ReportId": "f24a8089-a819-41ad-a831-9ff870d5a4eb",
+      "RetryCount": 0,
+      "Reason": "InvalidOrConflictingMessage"
+    },
+    {
+      "Direction": "citizen",
+      "MessageId": "6eb722de-57b8-4c08-be67-01ee7233b699",
+      "ReportId": "7242e08e-c88c-454f-9cda-3e4f4c0905c2",
+      "RetryCount": 3,
+      "Reason": "ProcessingTimeout"
+    }
+  ],
+  "RetryDelayMilliseconds": 5000,
+  "MaximumRetriesAfterInitial": 3,
+  "SqlDatabasesModified": false,
+  "ConsumersStopped": true,
+  "QueuesDeletedOrPurged": false
+}
